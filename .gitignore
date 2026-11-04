@@ -1,0 +1,25 @@
+# bağımlılıklar
+node_modules/
+
+# Next.js / derleme
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# ortam değişkenleri (gizli) — yalnızca .env.example commit'lenir
+.env
+.env.*
+!.env.example
+
+# test çıktıları
+coverage/
+test-results/
+playwright-report/
+
+# sistem / editör
+.DS_Store
+Thumbs.db
+*.log
+.vercel

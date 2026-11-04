@@ -1,0 +1,22 @@
+{
+  "name": "kampus-pazarim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "pg:baslat": "node --env-file=.env.local scripts/pg.mjs baslat",
+    "pg:durdur": "node --env-file=.env.local scripts/pg.mjs durdur",
+    "pg:durum": "node --env-file=.env.local scripts/pg.mjs durum",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db.mjs migrate",
+    "db:seed:referans": "node --env-file-if-exists=.env.local scripts/db.mjs seed referans",
+    "db:seed:demo": "node --env-file-if-exists=.env.local scripts/db.mjs seed demo",
+    "db:reset": "node --env-file-if-exists=.env.local scripts/db.mjs reset",
+    "db:test": "node --env-file-if-exists=.env.local scripts/db.mjs test"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
