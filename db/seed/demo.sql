@@ -18,14 +18,15 @@
 INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash, rol, olusturma_tarihi)
 SELECT u.id, k.ad_soyad, k.eposta, crypt('Demo1234', gen_salt('bf', 10)), k.rol, now() - k.yas
   FROM (VALUES
-        ('siirt.edu.tr',  'Sistem Yöneticisi', 'admin@siirt.edu.tr',            'admin',   interval '60 days'),
-        ('siirt.edu.tr',  'Ayşe Yılmaz',       'ayse.yilmaz@ogr.siirt.edu.tr',  'ogrenci', interval '40 days'),
-        ('siirt.edu.tr',  'Mehmet Demir',      'mehmet.demir@ogr.siirt.edu.tr', 'ogrenci', interval '35 days'),
-        ('siirt.edu.tr',  'Zeynep Kaya',       'zeynep.kaya@siirt.edu.tr',      'ogrenci', interval '30 days'),
-        ('batman.edu.tr', 'Emre Şahin',        'emre.sahin@ogr.batman.edu.tr',  'ogrenci', interval '20 days'),
-        ('dicle.edu.tr',  'Elif Arslan',       'elif.arslan@dicle.edu.tr',      'ogrenci', interval '10 days')
-       ) AS k(alan, ad_soyad, eposta, rol, yas)
-  JOIN universite u ON u.eposta_alan_adi = k.alan;
+        (1, 'siirt.edu.tr',  'Sistem Yöneticisi', 'admin@siirt.edu.tr',            'admin',   interval '60 days'),
+        (2, 'siirt.edu.tr',  'Ayşe Yılmaz',       'ayse.yilmaz@ogr.siirt.edu.tr',  'ogrenci', interval '40 days'),
+        (3, 'siirt.edu.tr',  'Mehmet Demir',      'mehmet.demir@ogr.siirt.edu.tr', 'ogrenci', interval '35 days'),
+        (4, 'siirt.edu.tr',  'Zeynep Kaya',       'zeynep.kaya@siirt.edu.tr',      'ogrenci', interval '30 days'),
+        (5, 'batman.edu.tr', 'Emre Şahin',        'emre.sahin@ogr.batman.edu.tr',  'ogrenci', interval '20 days'),
+        (6, 'dicle.edu.tr',  'Elif Arslan',       'elif.arslan@dicle.edu.tr',      'ogrenci', interval '10 days')
+       ) AS k(sira, alan, ad_soyad, eposta, rol, yas)
+  JOIN universite u ON u.eposta_alan_adi = k.alan
+ ORDER BY k.sira;   -- JOIN sırası garanti değil; demo id'leri (1 admin, 2 Ayşe, ...) sabit kalsın
 
 DO $$
 DECLARE
