@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef } from "react";
+import { LoaderCircle } from "lucide-react";
 import type { AksiyonSonucu } from "@/app/actions/sonuc";
+import { butonSinifi, type ButonBoyutu, type ButonTuru } from "@/components/ui";
 
 type Aksiyon = (onceki: AksiyonSonucu, fd: FormData) => Promise<AksiyonSonucu>;
 
@@ -50,12 +52,15 @@ export function AksiyonFormu({
       </BekliyorBaglami.Provider>
       {/* Mesaj zaten ilgili alanın altında gösteriliyorsa formun altında tekrar etme */}
       {durum.hata && !Object.values(durum.alanlar ?? {}).includes(durum.hata) && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {durum.hata}
         </p>
       )}
       {durum.mesaj && (
-        <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+        >
           {durum.mesaj}
         </p>
       )}
@@ -63,30 +68,30 @@ export function AksiyonFormu({
   );
 }
 
-const STILLER = {
-  ana: "bg-indigo-700 text-white hover:bg-indigo-800",
-  ikincil: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-100",
-  tehlike: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
-} as const;
-
 export function GonderButonu({
   children,
   tur = "ana",
+  boyut = "orta",
   className = "",
+  devreDisi = false,
 }: {
   children: React.ReactNode;
-  tur?: keyof typeof STILLER;
+  tur?: ButonTuru;
+  boyut?: ButonBoyutu;
   className?: string;
+  /** Ör. fotoğraflar yüklenirken gönderimi engellemek için */
+  devreDisi?: boolean;
 }) {
   const bekliyor = useContext(BekliyorBaglami);
   return (
     <button
       type="submit"
-      disabled={bekliyor}
+      disabled={bekliyor || devreDisi}
       aria-busy={bekliyor}
-      className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-wait disabled:opacity-60 ${STILLER[tur]} ${className}`}
+      className={butonSinifi(tur, boyut, `${bekliyor ? "cursor-wait" : ""} ${className}`)}
     >
-      {bekliyor ? "Bekle…" : children}
+      {bekliyor && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+      {children}
     </button>
   );
 }
@@ -96,30 +101,33 @@ export function Alan({
   ad,
   etiket,
   ipucu,
+  kimlik,
   children,
 }: {
   ad: string;
   etiket: string;
   ipucu?: string;
+  /** Aynı sayfada aynı adlı birden çok alan varsa (ör. yönetim listeleri) etiketin bağlanacağı benzersiz id */
+  kimlik?: string;
   children: React.ReactNode;
 }) {
   const hata = useContext(AlanHatalariBaglami)?.[ad];
   return (
     <div>
-      <label htmlFor={ad} className="mb-1 block text-sm font-medium text-stone-700">
+      <label htmlFor={kimlik ?? ad} className="mb-1.5 block text-sm font-medium text-stone-800">
         {etiket}
       </label>
       {children}
       {hata ? (
-        <p id={`${ad}-hata`} role="alert" className="mt-1 text-xs text-red-700">
+        <p id={`${kimlik ?? ad}-hata`} role="alert" className="mt-1.5 text-sm text-red-700">
           {hata}
         </p>
       ) : (
-        ipucu && <p className="mt-1 text-xs text-stone-500">{ipucu}</p>
+        ipucu && <p className="mt-1.5 text-xs text-stone-500">{ipucu}</p>
       )}
     </div>
   );
 }
 
-export const girdiSinifi =
-  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none aria-[invalid=true]:border-red-400";
+// Alan stilleri ayrı (istemci olmayan) dosyada: sunucu bileşenleri de aynı sınıf adlarını kullanabilsin
+export { girdiSinifi, metinAlaniSinifi } from "@/components/stiller";

@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { aktifKullanici } from "@/server/auth/istek";
 import { guvenliDonusYolu } from "@/server/dogrulama/auth";
 import { girisAksiyon } from "@/app/actions/auth";
-import { AksiyonFormu, Alan, GonderButonu, girdiSinifi } from "@/components/AksiyonFormu";
+import { AksiyonFormu, Alan, GonderButonu } from "@/components/AksiyonFormu";
+import { girdiSinifi } from "@/components/stiller";
 
 export const metadata = { title: "Giriş yap" };
 
