@@ -9,6 +9,10 @@ export function universiteler(): Promise<Universite[]> {
   return sorgu<Universite>(`SELECT id, ad, sehir, eposta_alan_adi FROM universite ORDER BY ad`);
 }
 
+export function universite(id: number): Promise<Universite | null> {
+  return tekSatir<Universite>(`SELECT id, ad, sehir, eposta_alan_adi FROM universite WHERE id = $1`, [id]);
+}
+
 export type GenelSayilar = { universite: number; aktif_ilan: number; kullanici: number };
 
 /** Ana sayfa ve sağlık kontrolü için küçük özet */

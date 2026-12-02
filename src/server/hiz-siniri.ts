@@ -1,0 +1,29 @@
+import "server-only";
+import { sayacArtir, sayacOku } from "@/server/depolar/hiz-siniri";
+import { UygulamaHatasi } from "@/server/hatalar";
+
+// Hız sınırı kuralları tek yerde (PROJE_PLANI.md §7.1, §7.5, §7.9)
+export const SINIRLAR = {
+  girisEposta: { limit: 5, pencereSaniye: 15 * 60 }, // e-posta başına başarısız giriş
+  girisIp: { limit: 20, pencereSaniye: 15 * 60 }, // IP başına tüm giriş denemeleri
+  kayitIp: { limit: 5, pencereSaniye: 60 * 60 }, // IP başına kayıt
+} as const;
+
+type Sinir = { limit: number; pencereSaniye: number };
+
+function sinirHatasi(kalanSaniye: number): UygulamaHatasi {
+  const dakika = Math.max(1, Math.ceil(kalanSaniye / 60));
+  return new UygulamaHatasi("HIZ_SINIRI", `Çok fazla deneme. ${dakika} dakika sonra tekrar dene.`);
+}
+
+/** Bu istek de sayılır; sınır aşıldıysa HIZ_SINIRI fırlatır */
+export async function sayVeKontrolEt(anahtar: string, sinir: Sinir): Promise<void> {
+  const { sayac, kalan_saniye } = await sayacArtir(anahtar, sinir.pencereSaniye);
+  if (sayac > sinir.limit) throw sinirHatasi(kalan_saniye);
+}
+
+/** Saymadan kontrol eder (ör. yalnızca başarısız denemelerin sayıldığı durumlar) */
+export async function kontrolEt(anahtar: string, sinir: Sinir): Promise<void> {
+  const { sayac, kalan_saniye } = await sayacOku(anahtar, sinir.pencereSaniye);
+  if (sayac >= sinir.limit) throw sinirHatasi(kalan_saniye);
+}

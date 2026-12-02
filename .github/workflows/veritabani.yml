@@ -1,0 +1,49 @@
+# Canlı veritabanını (Neon) günceller: GitHub → Actions → "Veritabanını güncelle" → Run workflow.
+# Bilgisayara bir şey kurmadan migration ve referans verisi uygulanır.
+# Gerekli secret: Settings → Secrets and variables → Actions → DATABASE_URL_DIRECT (Neon "pooling kapalı" adresi)
+# Demo verisi canlıya ASLA yüklenmez; reset komutu da localhost dışında zaten çalışmaz.
+name: Veritabanını güncelle
+
+on:
+  workflow_dispatch:
+    inputs:
+      referans:
+        description: "Referans verisini de yükle (üniversiteler, kategoriler, buluşma noktaları; tekrar çalıştırılabilir)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: canli-veritabani # aynı anda iki migration çalışmasın
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: canli
+    env:
+      DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+      DATABASE_SSL: "true"
+    steps:
+      - name: Secret tanımlı mı?
+        run: |
+          if [ -z "$DATABASE_URL_DIRECT" ]; then
+            echo "::error::DATABASE_URL_DIRECT secret'ı tanımlı değil (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Migration'ları uygula
+        run: npm run db:migrate
+
+      - name: Referans verisini yükle
+        if: ${{ inputs.referans }}
+        run: npm run db:seed:referans

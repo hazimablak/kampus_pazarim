@@ -26,6 +26,7 @@
     "db:test": "node --env-file-if-exists=.env.local scripts/db.mjs test"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "next": "15.5.29",
     "pg": "^8.23.1",
     "react": "19.1.10",

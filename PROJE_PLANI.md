@@ -664,8 +664,8 @@ Her faz ayrı bir git dalında (`faz-1-altyapi` …) yapılır. Faz bitince CI y
 > | Faz | İçerik | Rubrik | Durum |
 > |---|---|---|---|
 > | 1 | Next.js iskeleti, ham SQL katmanı, hata modeli, Vitest, CI, Vercel ayarı | altyapı | ✅ |
-> | 2 | Kimlik: DB oturumu, kayıt/giriş/çıkış, roller, hız sınırı, güvenlik başlıkları | Aşama 4 | sırada |
-> | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, admin, trendler | Aşama 3 | |
+> | 2 | Kimlik: DB oturumu, kayıt/giriş/çıkış, roller, hız sınırı, güvenlik başlıkları; canlı DB için tek tıkla migration iş akışı | Aşama 4 | ✅ |
+> | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, şifre değiştirme, admin (kullanıcı askıya alınca tüm oturumları silinir), trendler | Aşama 3 | sırada |
 > | 4 | ORM geçişi: depolar → Drizzle | Aşama 5 | |
 > | 5 | REST API tamamlama, Postman koleksiyonu, API testleri | Aşama 5 | |
 > | 6 | Yayın (Vercel + Neon 18 + Blob), PWA → Google Play, final sunum | Aşama 6 | |

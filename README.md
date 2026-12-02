@@ -60,3 +60,14 @@ tests/
 ## Sağlık kontrolü
 
 `GET /api/saglik` → `{"durum":"ok","veritabani":"ok","postgresql":"18.3"}`. Veritabanına ulaşılamazsa `503`.
+
+## Canlı veritabanı (Neon)
+
+Bilgisayara bir şey kurmadan, GitHub üzerinden:
+
+1. Neon'da projeyi oluştur (PostgreSQL 18, Frankfurt). **Connect** → pooling **kapalı** adresi kopyala.
+2. GitHub → depo → **Settings → Secrets and variables → Actions → New repository secret** → ad: `DATABASE_URL_DIRECT`, değer: o adres.
+3. GitHub → **Actions → Veritabanını güncelle → Run workflow**. Migration'lar ve referans verisi (üniversiteler, kategoriler, buluşma noktaları) yüklenir. Tekrar çalıştırmak güvenlidir; demo verisi canlıya hiçbir zaman yüklenmez.
+4. Vercel → **Settings → Environment Variables**: `DATABASE_URL` (Neon pooling **açık** adres), `DATABASE_SSL` = `true`.
+5. Kontrol: `https://<site>/api/saglik` → `"veritabani":"ok"`.
+
