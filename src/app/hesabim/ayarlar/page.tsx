@@ -89,6 +89,23 @@ export default async function Ayarlar() {
           <dt className="text-stone-500">Rol</dt>
           <dd className="text-stone-900">{k.rol === "admin" ? "Yönetici" : "Öğrenci"}</dd>
         </dl>
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          {k.epostaDogrulandi ? (
+            <Rozet renk="yesil">E-posta doğrulandı</Rozet>
+          ) : (
+            <Rozet renk="amber">E-posta doğrulanmadı</Rozet>
+          )}
+          {k.ogrenciDogrulandi ? (
+            <Rozet renk="marka">Doğrulanmış öğrenci</Rozet>
+          ) : (
+            <Rozet renk="amber">Öğrencilik doğrulanmadı</Rozet>
+          )}
+          {(!k.epostaDogrulandi || !k.ogrenciDogrulandi) && (
+            <Link href="/dogrula?sonra=/hesabim/ayarlar" className="font-medium text-marka-700 hover:underline">
+              Doğrula
+            </Link>
+          )}
+        </div>
         <p className="mt-4 text-xs text-stone-500">
           E-posta adresin başka kullanıcılara gösterilmez. Profilinde adın “{kisaAd(k.adSoyad)}” olarak görünür.
         </p>

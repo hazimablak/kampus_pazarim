@@ -8,6 +8,7 @@ import { aktifKullanici } from "@/server/auth/istek";
 import { okunmamisSayisi } from "@/server/servisler/bildirim";
 import { cikisAksiyon } from "@/app/actions/auth";
 import { AramaKutusu } from "@/components/AramaKutusu";
+import { DogrulamaSeridi } from "@/components/DogrulamaSeridi";
 import { KullaniciMenusu } from "@/components/KullaniciMenusu";
 import { Logo } from "@/components/Logo";
 import { MobilAltMenu } from "@/components/MobilAltMenu";
@@ -109,6 +110,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Suspense>
           </div>
         </header>
+        {k && !k.ogrenciDogrulandi && <DogrulamaSeridi />}
 
         <main id="icerik" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
           {children}

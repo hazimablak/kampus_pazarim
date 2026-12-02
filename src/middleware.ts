@@ -13,6 +13,7 @@ const KORUNAN = [
   /^\/ilan\/\d+\/duzenle$/,
   /^\/admin(\/|$)/,
   /^\/bildirimler(\/|$)/,
+  /^\/dogrula$/,
 ];
 
 export function middleware(req: NextRequest) {
@@ -43,5 +44,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/hesabim/:path*", "/ilan/:path*", "/admin/:path*", "/bildirimler/:path*"],
+  matcher: ["/hesabim/:path*", "/ilan/:path*", "/admin/:path*", "/bildirimler/:path*", "/dogrula"],
 };

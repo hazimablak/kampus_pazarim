@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import {
+  BadgeCheck,
   CalendarClock,
   CheckCircle2,
   Eye,
@@ -15,7 +16,7 @@ import {
   Tag,
   UserX,
 } from "lucide-react";
-import { aktor as aktorAl } from "@/server/auth/istek";
+import { aktifKullanici, aktor as aktorAl } from "@/server/auth/istek";
 import { goruntulenmeKaydet, ilanGoruntule, type IlanSayfasi } from "@/server/servisler/ilan";
 import { ilanSurecBilgisi } from "@/server/servisler/teklif";
 import { UygulamaHatasi } from "@/server/hatalar";
@@ -83,7 +84,7 @@ export default async function IlanSayfasiBileseni({
 }) {
   const id = Number((await params).id);
   const sp = await searchParams;
-  const a = await aktorAl();
+  const [a, k] = await Promise.all([aktorAl(), aktifKullanici()]);
   const sayfa = await sayfayiGetir(id, a);
   const { ilan, sahibiMi, adminMi, favorideMi, engel } = sayfa;
   const surec = await ilanSurecBilgisi(a, ilan);
@@ -167,7 +168,7 @@ export default async function IlanSayfasiBileseni({
             )}
 
             <div id="surec" className="mt-5 scroll-mt-24 border-t border-stone-100 pt-5">
-              <SurecKutusu sayfa={sayfa} surec={surec} girisli={!!a} />
+              <SurecKutusu sayfa={sayfa} surec={surec} girisli={!!a} ogrenci={!!k?.ogrenciDogrulandi} />
             </div>
           </Kart>
 
@@ -257,7 +258,18 @@ export default async function IlanSayfasiBileseni({
 type Surec = Awaited<ReturnType<typeof ilanSurecBilgisi>>;
 
 /** İlanın durumu ve bakan kişinin rolüne göre: teklif ver / gelen teklifler / buluşma / değerlendirme */
-function SurecKutusu({ sayfa, surec, girisli }: { sayfa: IlanSayfasi; surec: Surec; girisli: boolean }) {
+function SurecKutusu({
+  sayfa,
+  surec,
+  girisli,
+  ogrenci,
+}: {
+  sayfa: IlanSayfasi;
+  surec: Surec;
+  girisli: boolean;
+  /** Bakan kişi doğrulanmış öğrenci mi (teklif verebilmek için şart) */
+  ogrenci: boolean;
+}) {
   const { ilan, sahibiMi, engel } = sayfa;
   const { islem } = surec;
 
@@ -312,6 +324,19 @@ function SurecKutusu({ sayfa, surec, girisli }: { sayfa: IlanSayfasi; surec: Sur
       <p className="flex items-center gap-2 text-sm text-stone-600">
         <UserX className="size-5" aria-hidden /> Bu satıcıyla aranızda engel olduğu için teklif veremezsin.
       </p>
+    );
+  }
+
+  if (!ogrenci) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-stone-700">
+          Teklif vermeden önce okul e-postanla bir kez öğrenci olduğunu doğrulaman gerekiyor. Bir dakika sürer.
+        </p>
+        <LinkButon href={`/dogrula?sonra=/ilan/${ilan.id}`} boyut="buyuk" className="w-full">
+          <BadgeCheck className="size-4" aria-hidden /> Öğrenciliğimi doğrula
+        </LinkButon>
+      </div>
     );
   }
 
@@ -560,7 +585,7 @@ function SaticiKarti({ ilan }: { ilan: IlanSayfasi["ilan"] }) {
         </div>
       </Link>
       <div className="mt-3 flex flex-wrap gap-2">
-        <KampusRozeti alanAdi={ilan.eposta_alan_adi} />
+        <KampusRozeti alanAdi={ilan.eposta_alan_adi} dogrulandi={ilan.satici_ogrenci_dogrulandi} />
         {ilan.tamamlanan_satis > 0 && (
           <Rozet renk="yesil">
             <CheckCircle2 className="size-3.5" aria-hidden />
