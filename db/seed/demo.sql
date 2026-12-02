@@ -28,6 +28,11 @@ SELECT u.id, k.ad_soyad, k.eposta, crypt('Demo1234', gen_salt('bf', 10)), k.rol,
   JOIN universite u ON u.eposta_alan_adi = k.alan
  ORDER BY k.sira;   -- JOIN sırası garanti değil; demo id'leri (1 admin, 2 Ayşe, ...) sabit kalsın
 
+-- Demo hesapları doğrulanmış sayılır (giriş adresi = okul adresi)
+UPDATE kullanici SET eposta_dogrulama_tarihi = olusturma_tarihi,
+                     ogrenci_eposta = eposta,
+                     ogrenci_dogrulama_tarihi = olusturma_tarihi;
+
 DO $$
 DECLARE
     -- kullanıcılar

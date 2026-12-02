@@ -54,12 +54,13 @@ DECLARE
     t1 INT; t2 INT; yeni_islem INT;
 BEGIN
     -- ---------- Kullanıcı ----------
-    PERFORM pg_temp.hata_bekle('e-posta başka alan adı', '23514', format(
-        'INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash) VALUES (%s, %L, %L, %L)',
-        siirt, 'Test Kişi', 'test@gmail.com', hash));
-    PERFORM pg_temp.hata_bekle('e-posta benzer ama yanlış alan adı', '23514', format(
-        'INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash) VALUES (%s, %L, %L, %L)',
-        siirt, 'Test Kişi', 'test@sahtesiirt.edu.tr', hash));
+    -- 0003'ten beri alan adı kuralı okul adresinde (ogrenci_eposta); giriş adresi Gmail olabilir
+    PERFORM pg_temp.hata_bekle('okul adresi başka alan adı', '23514', format(
+        'INSERT INTO kullanici (universite_id, ad_soyad, eposta, ogrenci_eposta, sifre_hash) VALUES (%s, %L, %L, %L, %L)',
+        siirt, 'Test Kişi', 'test@gmail.com', 'test@batman.edu.tr', hash));
+    PERFORM pg_temp.hata_bekle('okul adresi benzer ama yanlış alan adı', '23514', format(
+        'INSERT INTO kullanici (universite_id, ad_soyad, eposta, ogrenci_eposta, sifre_hash) VALUES (%s, %L, %L, %L, %L)',
+        siirt, 'Test Kişi', 'test@gmail.com', 'test@sahtesiirt.edu.tr', hash));
     PERFORM pg_temp.hata_bekle('düz metin şifre', '23514', format(
         'INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash) VALUES (%s, %L, %L, %L)',
         siirt, 'Test Kişi', 'test@siirt.edu.tr', 'Demo1234'));
@@ -70,7 +71,8 @@ BEGIN
         'INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash, rol) VALUES (%s, %L, %L, %L, %L)',
         siirt, 'Test Kişi', 'test2@siirt.edu.tr', hash, 'superadmin'));
     -- alt alan adı geçerli olmalı (hata beklenmez)
-    INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash) VALUES (siirt, 'Alt Alan', 'alt@ogr.siirt.edu.tr', hash);
+    INSERT INTO kullanici (universite_id, ad_soyad, eposta, ogrenci_eposta, sifre_hash)
+    VALUES (siirt, 'Alt Alan', 'alt@ogr.siirt.edu.tr', 'alt@ogr.siirt.edu.tr', hash);
     PERFORM pg_temp.hata_bekle('üniversite alan adı .edu.tr değil', '23514',
         $q$INSERT INTO universite (ad, sehir, eposta_alan_adi) VALUES ('Sahte', 'X', 'gmail.com')$q$);
     PERFORM pg_temp.hata_bekle('kullanıcısı olan üniversite silinemez', '23001',
