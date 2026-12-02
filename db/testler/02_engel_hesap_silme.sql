@@ -60,6 +60,11 @@ BEGIN
     PERFORM pg_temp.hata_bekle('silinmiş hesabı yeniden aktifleştirme', '23514',
         format('UPDATE kullanici SET aktif_mi = true WHERE id = %s', mehmet));
 
+    -- ---------- Durum makinesi: kaldırılmış ilan engellenebilir, rezerve olan engellenemez ----------
+    UPDATE ilan SET durum = 'engellendi' WHERE id = pg_temp.i('26 jant');
+    PERFORM pg_temp.hata_bekle('rezerve ilanı engelleme', '23514',
+        format('UPDATE ilan SET durum = %L WHERE id = %s', 'engellendi', pg_temp.i('Lenovo')));
+
     -- ---------- Görsel adresi ----------
     INSERT INTO ilan_gorseli (ilan_id, url, sira) VALUES (hesap, '/yuklemeler/abc-123.webp', 6);
     INSERT INTO ilan_gorseli (ilan_id, url, sira) VALUES (hesap, '/demo/ilan-1-1.webp', 7);

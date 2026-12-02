@@ -53,3 +53,28 @@ ALTER TABLE ilan_gorseli ADD CONSTRAINT chk_gorsel_url
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX ix_ilan_aktif_baslik_trgm   ON ilan USING gin (baslik gin_trgm_ops)   WHERE durum = 'aktif';
 CREATE INDEX ix_ilan_aktif_aciklama_trgm ON ilan USING gin (aciklama gin_trgm_ops) WHERE durum = 'aktif';
+
+-- 5) DURUM MAKİNESİ: yönetici yayından kaldırılmış ilanı da engelleyebilmeli ------------------
+-- Şikâyet edilen ilanı sahibi kaldırıp sonra tekrar yayınlayarak denetimden kaçamasın: kaldirildi → engellendi.
+-- (Rezerve ilan engellenemez; önce buluşmanın sonuçlanması gerekir.)
+CREATE OR REPLACE FUNCTION fn_durum_gecis_kontrol() RETURNS trigger AS $$
+DECLARE
+    v_gecis  TEXT := OLD.durum || '>' || NEW.durum;
+    v_izinli TEXT[];
+BEGIN
+    IF NEW.durum = OLD.durum THEN RETURN NEW; END IF;
+    v_izinli := CASE TG_TABLE_NAME
+        WHEN 'ilan'    THEN ARRAY['aktif>rezerve', 'aktif>kaldirildi', 'aktif>engellendi', 'kaldirildi>engellendi',
+                                  'rezerve>satildi', 'rezerve>aktif', 'kaldirildi>aktif']
+        WHEN 'teklif'  THEN ARRAY['beklemede>kabul_edildi', 'beklemede>reddedildi',
+                                  'beklemede>geri_cekildi', 'kabul_edildi>iptal']
+        WHEN 'islem'   THEN ARRAY['bekliyor>tamamlandi', 'bekliyor>iptal']
+        WHEN 'sikayet' THEN ARRAY['acik>islem_yapildi', 'acik>reddedildi']
+    END;
+    IF NOT (v_gecis = ANY (v_izinli)) THEN
+        RAISE EXCEPTION 'Geçersiz durum geçişi (%): % → %', TG_TABLE_NAME, OLD.durum, NEW.durum
+              USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;

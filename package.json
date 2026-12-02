@@ -26,7 +26,9 @@
     "db:test": "node --env-file-if-exists=.env.local scripts/db.mjs test"
   },
   "dependencies": {
+    "@vercel/blob": "2.9.0",
     "bcryptjs": "^3.0.3",
+    "lucide-react": "1.74.0",
     "next": "15.5.29",
     "pg": "^8.23.1",
     "react": "19.1.10",
@@ -48,5 +50,10 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }

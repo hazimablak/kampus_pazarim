@@ -7,13 +7,19 @@ export const SINIRLAR = {
   girisEposta: { limit: 5, pencereSaniye: 15 * 60 }, // e-posta başına başarısız giriş
   girisIp: { limit: 20, pencereSaniye: 15 * 60 }, // IP başına tüm giriş denemeleri
   kayitIp: { limit: 5, pencereSaniye: 60 * 60 }, // IP başına kayıt
+  ilan: { limit: 20, pencereSaniye: 24 * 60 * 60 }, // kullanıcı başına günlük yeni ilan
+  teklif: { limit: 20, pencereSaniye: 60 * 60 }, // kullanıcı başına saatlik teklif
+  sikayet: { limit: 10, pencereSaniye: 24 * 60 * 60 }, // kullanıcı başına günlük şikâyet
+  yukleme: { limit: 60, pencereSaniye: 60 * 60 }, // kullanıcı başına saatlik görsel yükleme
+  sifre: { limit: 5, pencereSaniye: 15 * 60 }, // şifre değiştirme/hesap silmede yanlış mevcut şifre
 } as const;
 
 type Sinir = { limit: number; pencereSaniye: number };
 
 function sinirHatasi(kalanSaniye: number): UygulamaHatasi {
   const dakika = Math.max(1, Math.ceil(kalanSaniye / 60));
-  return new UygulamaHatasi("HIZ_SINIRI", `Çok fazla deneme. ${dakika} dakika sonra tekrar dene.`);
+  const sure = dakika < 90 ? `${dakika} dakika` : `${Math.ceil(dakika / 60)} saat`;
+  return new UygulamaHatasi("HIZ_SINIRI", `Çok fazla deneme. ${sure} sonra tekrar dene.`);
 }
 
 /** Bu istek de sayılır; sınır aşıldıysa HIZ_SINIRI fırlatır */
