@@ -90,10 +90,12 @@ BEGIN
             'Faturası var, kutusuyla.', 1800, 'az_kullanilmis', now() - interval '7 days')
     RETURNING id INTO i9;
 
-    -- Görseller (demo için dış adresler; gerçek yüklemeler uygulamanın dosya deposuna gider)
+    -- Görseller: public/demo/ altındaki örnek çizimler (gerçek yüklemeler dosya deposuna gider)
     INSERT INTO ilan_gorseli (ilan_id, url, sira)
-    SELECT g.ilan_id, 'https://picsum.photos/seed/kampus-' || g.ilan_id || '-' || s || '/800/600', s
-      FROM (VALUES (i1, 2), (i2, 3), (i3, 1), (i4, 1), (i5, 2), (i6, 1), (i7, 3), (i8, 1), (i9, 2)) AS g(ilan_id, adet)
+    SELECT g.ilan_id, '/demo/' || g.ad || '-' || s || '.webp', s
+      FROM (VALUES (i1, 'hesap-makinesi', 2), (i2, 'laptop', 3), (i3, 'kitap', 1), (i4, 'lamba', 1),
+                   (i5, 'buzdolabi', 2), (i6, 'bisiklet', 1), (i7, 'konsol', 3), (i8, 'yds', 1),
+                   (i9, 'kulaklik', 2)) AS g(ilan_id, ad, adet)
      CROSS JOIN LATERAL generate_series(1, g.adet) AS s;
 
     -- ---------------- İlan 1: iki bekleyen teklif ----------------
