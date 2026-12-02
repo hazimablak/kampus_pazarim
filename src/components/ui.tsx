@@ -10,6 +10,9 @@ const BUTON_TURLERI = {
   sessiz: "text-stone-700 hover:bg-stone-100 active:bg-stone-200",
   tehlike: "border border-red-200 bg-white text-red-700 hover:bg-red-50 active:bg-red-100",
   tehlikeDolu: "bg-red-700 text-white shadow-sm hover:bg-red-800",
+  // Koyu zemin (ör. ana sayfa karşılama kutusu) üzerinde beyaz buton
+  beyaz: "bg-white text-marka-900 shadow-sm hover:bg-marka-50 active:bg-marka-100",
+  koyuSessiz: "text-white hover:bg-white/10 active:bg-white/20",
 } as const;
 const BUTON_BOYUTLARI = {
   kucuk: "h-8 gap-1.5 rounded-lg px-3 text-sm",
