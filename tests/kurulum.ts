@@ -9,8 +9,11 @@ export default function setup() {
   if (!env.DATABASE_URL_TEST) {
     throw new Error("DATABASE_URL_TEST tanımlı değil. .env.example'a bak.");
   }
-  execFileSync(process.execPath, [path.resolve("scripts/db.mjs"), "reset", "--test"], {
-    env,
-    stdio: "pipe",
-  });
+  try {
+    execFileSync(process.execPath, [path.resolve("scripts/db.mjs"), "reset", "--test"], { env, stdio: "pipe" });
+  } catch (e) {
+    // Alt sürecin hata çıktısını okunur biçimde göster (ör. PostgreSQL çalışmıyorsa ECONNREFUSED)
+    const cikti = (e as { stderr?: Buffer }).stderr?.toString().trim();
+    throw new Error(`Test veritabanı kurulamadı. PostgreSQL çalışıyor mu?\n${cikti ?? e}`);
+  }
 }
