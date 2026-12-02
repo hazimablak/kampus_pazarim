@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const gelistirme = process.env.NODE_ENV !== "production";
 
 // İçerik Güvenlik Politikası (PROJE_PLANI.md §9.3). Next.js satır içi betikler kullandığı için 'unsafe-inline' gerekli;
-// geliştirme sunucusu ayrıca 'unsafe-eval' ister. Görseller Faz 3'te Vercel Blob'dan gelecek.
+// geliştirme sunucusu ayrıca 'unsafe-eval' ister. Görseller yalnızca kendi alanımızdan ve Vercel Blob'dan gelir.
 const csp = [
   "default-src 'self'",
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
@@ -28,6 +28,8 @@ const guvenlikBasliklari = [
 const nextConfig: NextConfig = {
   poweredByHeader: false, // sunucu teknolojisini başlıkta ilan etme
   reactStrictMode: true,
+  // Fotoğraflar yüklenirken tarayıcıda küçültülüyor; Vercel'in görsel işleme kotasını harcamaya gerek yok
+  images: { unoptimized: true },
   async headers() {
     return [{ source: "/:path*", headers: guvenlikBasliklari }];
   },

@@ -1,90 +1,101 @@
-import { aktor, girisZorunlu, oturumTokeni } from "@/server/auth/istek";
-import { oturumlarim } from "@/server/servisler/auth";
-import { cikisAksiyon, tumOturumlariKapatAksiyon } from "@/app/actions/auth";
+import Link from "next/link";
+import { ChevronRight, Heart, Package, Plus, Settings, ShoppingBag, Tag } from "lucide-react";
+import { aktor, girisZorunlu } from "@/server/auth/istek";
+import { ilanlarim, favorilerim } from "@/server/servisler/ilan";
+import { alimSatimlarim, tekliflerim } from "@/server/servisler/teklif";
+import { Avatar, Kart, KampusRozeti, LinkButon, Uyari } from "@/components/ui";
+import { fiyat, tarihSaat } from "@/lib/format";
 
 export const metadata = { title: "Hesabım" };
 
-const tarih = (d: Date) =>
-  new Date(d).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
-
-/** "Mozilla/5.0 (Windows NT 10.0…) … Chrome/…" → "Chrome · Windows" gibi okunur bir özet */
-function cihazAdi(ua: string | null): string {
-  if (!ua) return "Bilinmeyen cihaz";
-  const tarayici = /Edg\//.test(ua)
-    ? "Edge"
-    : /Chrome\//.test(ua)
-      ? "Chrome"
-      : /Firefox\//.test(ua)
-        ? "Firefox"
-        : /Safari\//.test(ua)
-          ? "Safari"
-          : "Tarayıcı";
-  const sistem = /Android/.test(ua)
-    ? "Android"
-    : /iPhone|iPad/.test(ua)
-      ? "iOS"
-      : /Windows/.test(ua)
-        ? "Windows"
-        : /Mac OS/.test(ua)
-          ? "macOS"
-          : /Linux/.test(ua)
-            ? "Linux"
-            : "";
-  return sistem ? `${tarayici} · ${sistem}` : tarayici;
-}
-
 export default async function Hesabim() {
   const k = await girisZorunlu("/hesabim");
-  const liste = await oturumlarim(await aktor(), (await oturumTokeni())!);
+  const a = await aktor();
+  const [ilanlar, teklifler, islemler, favoriler] = await Promise.all([
+    ilanlarim(a),
+    tekliflerim(a),
+    alimSatimlarim(a),
+    favorilerim(a),
+  ]);
+  const bekleyenBulusmalar = islemler.filter((i) => i.islem_durum === "bekliyor");
+  const yanitBekleyen = teklifler.gelenler.filter((t) => t.durum === "beklemede").length;
+  const degerlendirilecek = islemler.filter((i) => i.islem_durum === "tamamlandi" && !i.degerlendirdim);
+  const alanAdi = k.eposta.split("@")[1] ?? "";
+
+  const kutular = [
+    {
+      href: "/hesabim/ilanlar",
+      ad: "Satıştaki ilanlarım",
+      deger: ilanlar.filter((i) => i.durum === "aktif").length,
+      ikon: Package,
+    },
+    { href: "/hesabim/teklifler", ad: "Yanıt bekleyen teklif", deger: yanitBekleyen, ikon: Tag },
+    { href: "/hesabim/alim-satim", ad: "Ayarlanmış buluşma", deger: bekleyenBulusmalar.length, ikon: ShoppingBag },
+    { href: "/hesabim/favoriler", ad: "Favori", deger: favoriler.length, ikon: Heart },
+  ];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <section>
-        <h1 className="text-2xl font-bold">Hesabım</h1>
-        <dl className="mt-4 grid grid-cols-[8rem_1fr] gap-y-2 rounded-xl border border-stone-200 bg-white p-4 text-sm">
-          <dt className="text-stone-500">Ad soyad</dt>
-          <dd>{k.adSoyad}</dd>
-          <dt className="text-stone-500">E-posta</dt>
-          <dd>{k.eposta}</dd>
-          <dt className="text-stone-500">Kampüs</dt>
-          <dd>{k.universiteAdi}</dd>
-          <dt className="text-stone-500">Rol</dt>
-          <dd>{k.rol === "admin" ? "Yönetici" : "Öğrenci"}</dd>
-        </dl>
-      </section>
-
-      <section>
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-lg font-semibold">Açık oturumlar</h2>
-          <form action={tumOturumlariKapatAksiyon}>
-            <button className="text-sm font-medium text-red-700 hover:underline">Tüm cihazlardan çık</button>
-          </form>
+    <div className="space-y-6">
+      <Kart className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <Avatar ad={k.adSoyad} id={k.id} boyut="buyuk" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold text-stone-900">{k.adSoyad}</h1>
+          <p className="text-sm text-stone-600">{k.universiteAdi}</p>
+          <div className="mt-2">
+            <KampusRozeti alanAdi={alanAdi} />
+          </div>
         </div>
-        <p className="mt-1 text-sm text-stone-600">Tanımadığın bir cihaz görürsen tüm cihazlardan çıkış yap.</p>
-        <ul className="mt-3 divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
-          {liste.map((o) => (
-            <li key={o.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-              <div>
-                <p className="font-medium">
-                  {cihazAdi(o.kullanici_araci)}
-                  {o.bu_cihaz && (
-                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">
-                      bu cihaz
-                    </span>
-                  )}
-                </p>
-                <p className="text-xs text-stone-500">Giriş: {tarih(o.olusturma_tarihi)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <div className="flex flex-wrap gap-2">
+          <LinkButon href={`/kullanici/${k.id}`} tur="ikincil">
+            Profilimi gör
+          </LinkButon>
+          <LinkButon href="/ilan/yeni">
+            <Plus className="size-4" aria-hidden /> İlan ver
+          </LinkButon>
+        </div>
+      </Kart>
 
-      <form action={cikisAksiyon}>
-        <button className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm hover:bg-stone-100">
-          Çıkış yap
-        </button>
-      </form>
+      {bekleyenBulusmalar.map((i) => (
+        <Uyari key={i.islem_id} tur="uyari" baslik={`Buluşma: ${i.baslik}`}>
+          {tarihSaat(i.bulusma_zamani)} · {i.bulusma_noktasi ?? "nokta belirtilmedi"} · {fiyat(i.satis_fiyati)}.{" "}
+          <Link href={`/ilan/${i.ilan_id}#surec`} className="font-medium underline">
+            Ayrıntılar
+          </Link>
+        </Uyari>
+      ))}
+      {degerlendirilecek.map((i) => (
+        <Uyari key={i.islem_id} baslik="Değerlendirme bekliyor">
+          {i.baslik} alım-satımını değerlendir; puanlar kampüsteki güveni artırır.{" "}
+          <Link href={`/ilan/${i.ilan_id}#surec`} className="font-medium underline">
+            Şimdi değerlendir
+          </Link>
+        </Uyari>
+      ))}
+
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kutular.map(({ href, ad, deger, ikon: Ikon }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="block rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-stone-300 hover:shadow-sm"
+            >
+              <Ikon className="size-5 text-marka-700" aria-hidden />
+              <p className="rakam mt-3 text-2xl font-bold text-stone-900">{deger}</p>
+              <p className="text-sm text-stone-600">{ad}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <Link
+        href="/hesabim/ayarlar"
+        className="flex items-center justify-between rounded-2xl border border-stone-200 bg-white p-4 text-sm font-medium text-stone-800 hover:bg-stone-50"
+      >
+        <span className="flex items-center gap-3">
+          <Settings className="size-5 text-stone-500" aria-hidden /> Şifre, oturumlar, engellenenler ve hesap silme
+        </span>
+        <ChevronRight className="size-4 text-stone-400" aria-hidden />
+      </Link>
     </div>
   );
 }

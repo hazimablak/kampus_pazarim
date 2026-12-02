@@ -23,3 +23,6 @@ playwright-report/
 Thumbs.db
 *.log
 .vercel
+
+# yerel geliştirmede yüklenen görseller (canlıda Vercel Blob)
+public/yuklemeler/

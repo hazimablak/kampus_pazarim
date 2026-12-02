@@ -1,16 +1,47 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// İlk savunma hattı: korunan sayfalara oturum çerezi olmadan gelen ziyaretçiyi giriş sayfasına yollar.
-// Edge'de veritabanı yok; çerezin GEÇERLİ olup olmadığını sayfa/servis kontrol eder (PROJE_PLANI.md §9.2).
+// Edge'de çalışır, veritabanı yok (PROJE_PLANI.md §9.2):
+// 1) Korunan sayfalara oturum çerezi olmadan gelen ziyaretçiyi giriş sayfasına yollar. Çerezin GEÇERLİ olup
+//    olmadığını sayfa/servis kontrol eder.
+// 2) İlan sayfalarında görüntülenme tekilleştirmesi için ziyaretçiye rastgele bir kimlik verir (kişisel veri değil).
 const OTURUM_CEREZI = "oturum";
+const ZIYARETCI_CEREZI = "ziyaretci";
+
+const KORUNAN = [
+  /^\/hesabim(\/|$)/,
+  /^\/ilan\/yeni$/,
+  /^\/ilan\/\d+\/duzenle$/,
+  /^\/admin(\/|$)/,
+  /^\/bildirimler(\/|$)/,
+];
 
 export function middleware(req: NextRequest) {
-  if (req.cookies.has(OTURUM_CEREZI)) return NextResponse.next();
-  const url = new URL("/giris", req.url);
-  url.searchParams.set("sonra", req.nextUrl.pathname);
-  return NextResponse.redirect(url);
+  const yol = req.nextUrl.pathname;
+
+  if (KORUNAN.some((k) => k.test(yol)) && !req.cookies.has(OTURUM_CEREZI)) {
+    const url = new URL("/giris", req.url);
+    url.searchParams.set("sonra", yol + req.nextUrl.search);
+    return NextResponse.redirect(url);
+  }
+
+  if (/^\/ilan\/\d+$/.test(yol) && !req.cookies.has(ZIYARETCI_CEREZI)) {
+    const kimlik = crypto.randomUUID();
+    // Aynı istekte sayfa da görebilsin diye isteğe de ekliyoruz
+    req.cookies.set(ZIYARETCI_CEREZI, kimlik);
+    const yanit = NextResponse.next({ request: { headers: req.headers } });
+    yanit.cookies.set(ZIYARETCI_CEREZI, kimlik, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+    return yanit;
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/hesabim/:path*", "/ilan/yeni", "/ilan/:id/duzenle", "/admin/:path*", "/bildirimler/:path*"],
+  matcher: ["/hesabim/:path*", "/ilan/:path*", "/admin/:path*", "/bildirimler/:path*"],
 };

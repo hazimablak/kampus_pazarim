@@ -47,10 +47,15 @@ db/
   sunum/             Sunum demo sorguları
 scripts/             db.mjs (migration/seed/test aracı) · pg.mjs (yerel PostgreSQL)
 src/
-  app/               Sayfalar ve REST uçları (/api/saglik …)
+  app/               Sayfalar, server action'lar (actions/) ve REST uçları (api/)
+  components/        Arayüz parçaları (ui.tsx, AksiyonFormu, IlanKarti, GorselYukleyici …)
+  lib/format.ts      Fiyat/tarih biçimleri, durum etiketleri (istemci + sunucu)
   server/
     db/              Bağlantı havuzu, parametreli sorgu, transaction
-    depolar/         Veri erişimi
+    depolar/         Veri erişimi (parametreli ham SQL)
+    servisler/       İş kuralı + yetki + transaction + bildirim üretimi
+    dogrulama/       zod şemaları
+    depolama.ts      Fotoğraf deposu (Vercel Blob / yerel klasör / test belleği)
     hatalar.ts       Tek hata modeli + PostgreSQL hata çevirisi
 tests/
   birim/             Saf fonksiyonlar
@@ -59,7 +64,8 @@ tests/
 
 ## Sağlık kontrolü
 
-`GET /api/saglik` → `{"durum":"ok","veritabani":"ok","postgresql":"18.3"}`. Veritabanına ulaşılamazsa `503`.
+`GET /api/saglik` → `{"durum":"ok","veritabani":"ok","postgresql":"18.3","tabloSayisi":19}`. Veritabanına
+ulaşılamazsa `503` ve adres/şifre içermeyen bir `neden` cümlesi. `tabloSayisi` 0 ise migration henüz çalışmamıştır.
 
 ## Canlı veritabanı (Neon)
 
@@ -71,3 +77,16 @@ Bilgisayara bir şey kurmadan, GitHub üzerinden:
 4. Vercel → **Settings → Environment Variables**: `DATABASE_URL` (Neon pooling **açık** adres), `DATABASE_SSL` = `true`.
 5. Kontrol: `https://<site>/api/saglik` → `"veritabani":"ok"`.
 
+
+## Fotoğraflar (Vercel Blob)
+
+1. Vercel → proje → **Storage → Create → Blob** (erişim: **Public**, bölge Frankfurt) → projeye bağla.
+   `BLOB_READ_WRITE_TOKEN` ortam değişkeni kendiliğinden eklenir; ardından **Redeploy**.
+2. Fotoğraflar tarayıcıda en fazla 1600 px'e küçültülüp WebP'ye çevrilir (konum/EXIF bilgisi silinir),
+   `POST /api/yukleme` ile yüklenir. Sunucu dosya türünü ilk baytlardan doğrular; en fazla 4 MB.
+3. Yerelde token yoksa fotoğraflar `public/yuklemeler/` klasörüne kaydedilir (git'e girmez).
+
+## İletişim adresi
+
+`NEXT_PUBLIC_ILETISIM_EPOSTA` ortam değişkeni gizlilik, kullanım koşulları ve hesap silme sayfalarında gösterilir
+(Google Play bu sayfalarda bir iletişim yolu ister).

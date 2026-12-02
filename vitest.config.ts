@@ -17,7 +17,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "node",
       include: ["tests/**/*.test.ts"],
-      env: { ...env, DATABASE_URL: env.DATABASE_URL_TEST ?? process.env.DATABASE_URL_TEST ?? "" },
+      // Görseller testte bellekte tutulur (Vercel Blob'a ya da diske yazılmaz)
+      env: { ...env, DATABASE_URL: env.DATABASE_URL_TEST ?? process.env.DATABASE_URL_TEST ?? "", DEPOLAMA: "bellek" },
       globalSetup: ["tests/kurulum.ts"],
       fileParallelism: false, // tek test veritabanı: dosyalar sırayla çalışır
       testTimeout: 15_000,

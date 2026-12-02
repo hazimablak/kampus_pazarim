@@ -75,3 +75,17 @@ export function kullanicininOturumlari(kullaniciId: number, buOturumOzeti: strin
     [kullaniciId, buOturumOzeti],
   );
 }
+
+/** Bu cihaz dışındaki oturumları kapatır (şifre değişince) */
+export async function digerOturumlariSil(
+  kullaniciId: number,
+  buOturumOzeti: string,
+  istemci?: Istemci,
+): Promise<number> {
+  const s = await sorgu(
+    `DELETE FROM oturum WHERE kullanici_id = $1 AND token_hash <> $2 RETURNING id`,
+    [kullaniciId, buOturumOzeti],
+    istemci,
+  );
+  return s.length;
+}
