@@ -1,0 +1,62 @@
+# Kampüs Pazarım
+
+Üniversite öğrencileri için ikinci el pazaryeri. Öğrenciler ilan verir ve teklifle pazarlık yapar. Satıcı bir teklifi kabul edince diğer teklifler otomatik reddedilir, ilan rezerve olur ve taraflar kampüsteki bir buluşma noktasında teslimleşir. Teslimden sonra iki taraf birbirini puanlar.
+
+Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 · Siirt Üniversitesi
+
+**Teknoloji:** Next.js 15.5 · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 18 · Vitest · GitHub Actions · Vercel + Neon
+
+> Ayrıntılı plan, mimari ve kabul ölçütleri: [`PROJE_PLANI.md`](PROJE_PLANI.md)
+
+## Kurulum (Windows)
+
+1. **Gerekenler:** Node.js 22+, PostgreSQL 18.
+2. `.env.example`'ı `.env.local` olarak kopyala ve bağlantı adreslerini kendi kurulumuna göre düzenle.
+3. Bu klasörde bir terminal aç:
+
+   ```
+   npm install
+   npm run pg:baslat      # servissiz yerel PostgreSQL kümesini başlatır
+   npm run db:reset       # şema + referans + demo verisi
+   npm run dev            # http://localhost:3000
+   ```
+
+Demo kullanıcılarının şifresi: `Demo1234`.
+
+## Komutlar
+
+| Komut | İş |
+|---|---|
+| `npm run dev` | Geliştirme sunucusu |
+| `npm run build` / `npm start` | Production derleme ve çalıştırma |
+| `npm run lint` / `npm run typecheck` / `npm run format` | Kod kalitesi |
+| `npm test` | Birim ve entegrasyon testleri (ayrı test veritabanında) |
+| `npm run db:migrate` | Uygulanmamış migration'ları uygular |
+| `npm run db:seed:referans` / `db:seed:demo` | Seed verisi |
+| `npm run db:reset` | Yerel veritabanını sıfırdan kurar (yalnızca localhost) |
+| `npm run db:test` | Veritabanı kural testleri (her CHECK/trigger/kısıt kırılmaya çalışılır) |
+| `npm run pg:baslat` / `pg:durdur` / `pg:durum` | Yerel PostgreSQL kümesi |
+
+## Klasör yapısı
+
+```
+db/
+  migrations/        Şema (tablolar, kısıtlar, trigger'lar, view'lar, durum makinesi fonksiyonları)
+  seed/              referans.sql (canlıda da) · demo.sql (sadece yerel/demo)
+  testler/           Veritabanı kural testleri
+  sunum/             Sunum demo sorguları
+scripts/             db.mjs (migration/seed/test aracı) · pg.mjs (yerel PostgreSQL)
+src/
+  app/               Sayfalar ve REST uçları (/api/saglik …)
+  server/
+    db/              Bağlantı havuzu, parametreli sorgu, transaction
+    depolar/         Veri erişimi
+    hatalar.ts       Tek hata modeli + PostgreSQL hata çevirisi
+tests/
+  birim/             Saf fonksiyonlar
+  entegrasyon/       Gerçek test veritabanı üzerinde
+```
+
+## Sağlık kontrolü
+
+`GET /api/saglik` → `{"durum":"ok","veritabani":"ok","postgresql":"18.3"}`. Veritabanına ulaşılamazsa `503`.

@@ -79,8 +79,8 @@ Depo: `Desktop\Software\kampus_pazarim` (git, `main` dalı)
 | Seed (`db/seed/referans.sql`, `demo.sql`) | ✅ Bitti | 6 üniversite, 30 kategori, 18 buluşma noktası; demo: 6 kullanıcı (şifre `Demo1234`), 9 ilan, tüm durum dalları |
 | DB kural testleri (`db/testler/01_kurallar.sql`) | ✅ Bitti | Her CHECK/UNIQUE/trigger/fonksiyon kuralı kırılmaya çalışılır, doğru SQLSTATE beklenir |
 | Kapsam belgesi, ER diyagramı (`docs/`) | ❌ Yok | Şemadan üretilecek |
-| Next.js iskeleti | ❌ Yok | Sıradaki adım |
-| Kimlik, ilan, teklif, işlem, admin, API, ORM, testler, CI, deployment | ❌ Yok | Fazlara göre |
+| Next.js iskeleti, sunucu temeli, testler, CI | ✅ Bitti (Faz 1, 2 Aralık 2026) | Next.js 15.5.29 + React 19.1.10 (güvenlik yamalı), Tailwind 4, ham SQL katmanı (`src/server/db`), hata modeli, `/api/saglik`, Vitest, GitHub Actions (`postgres:18`) |
+| Kimlik, ilan, teklif, işlem, admin, API, ORM, deployment | ❌ Yok | Fazlara göre (§12, 2 Aralık sırası) |
 
 ### 2.1 Eski koddaki teknik borçlar (yeni kodda baştan doğru yapılacak)
 
@@ -131,6 +131,7 @@ Hocanın istediği **her şey** ve ürünün çalışabilmesi için **zorunlu** 
 | ORM | Ham SQL'den Drizzle ORM'e geçiş (geçiş commit geçmişinde görünür) |
 | Kalite | Birim, entegrasyon, API ve uçtan uca testler; GitHub Actions CI |
 | Yayın | Vercel + Neon PostgreSQL + Vercel Blob; HTTPS; production seed; admin oluşturma scripti |
+| Google Play | PWA → Trusted Web Activity ile Play'de yayın. Play'in kullanıcı içerikli uygulamalardan istedikleri **v1.0'a alındı** (2 Aralık 2026): uygulama içinden **ve** web'den hesap silme, kullanıcı engelleme, şikâyet (zaten vardı), gizlilik politikası sayfası, veri güvenliği formu |
 
 ### 3.2 SONRA — v1.1 ve sonrası (bkz. [Bölüm 14](#14-sonraki-sürümler-yol-haritası))
 
@@ -155,7 +156,7 @@ Kısaca: e-posta doğrulama kodu ve şifre sıfırlama, KVKK sayfaları ve hesap
 | Framework | **Next.js 15.5** (App Router), React 19 | Hocanın şartı. Server Components + Server Actions + Route Handlers tek projede |
 | Dil | **TypeScript**, `strict: true` | Tip güvenliği; `any` yasak |
 | Stil | **Tailwind CSS 4** | Hocanın şartı |
-| Veritabanı | **PostgreSQL 16** (yerelde), **Neon** (canlıda, Frankfurt bölgesi) | Hocanın şartı. Neon ücretsiz katman, sunucusuz, Türkiye'ye yakın |
+| Veritabanı | **PostgreSQL 18** (yerelde, CI'da ve canlıda Neon — Frankfurt) | Hocanın şartı. **Üç ortamda da aynı ana sürüm:** hata kodları sürüme göre değişiyor (ör. `ON DELETE RESTRICT` ihlali 16'da 23503, 18'de 23001) |
 | Sürücü | `pg` (node-postgres) | Hem ham SQL (Aşama 3) hem Drizzle bunun üzerinde çalışır |
 | ORM | **Drizzle ORM** + `drizzle-kit` | SQL'e yakın, kısmi index/CHECK destekler, transaction ve `FOR UPDATE` var, mevcut şemayı içe aktarabilir (`pull`). Prisma trigger ve kısmi index'te zayıf |
 | Doğrulama | **zod 4** | Aynı şema hem form hem API'de |
@@ -622,7 +623,7 @@ Süresi dolmuş oturumlar: her başarılı girişte o kullanıcının süresi do
 
 - Vercel Blob testlerde sahte uygulanır (`server/depolama.ts` arayüzü; testte bellek içi).
 - `npm test` = birim + entegrasyon + API. `npm run test:e2e` = Playwright.
-- **CI** (`.github/workflows/ci.yml`): `postgres:16` servis konteyneri → `npm ci` → `lint` → `typecheck` → `db:migrate` (test DB) → `test` → `build`. Playwright CI'da `main`'e push'ta çalışır.
+- **CI** (`.github/workflows/ci.yml`): `postgres:18` servis konteyneri → `npm ci` → `format:check` → `lint` → `typecheck` → `db:test` (veritabanı kural testleri) → `test` → `build`. Playwright CI'da `main`'e push'ta çalışır.
 
 ---
 
@@ -655,13 +656,28 @@ SITE_URL=                # Origin kontrolü ve mutlak bağlantılar (örn. https
 
 Her faz ayrı bir git dalında (`faz-1-altyapi` …) yapılır. Faz bitince CI yeşilse `main`'e birleştirilir ve **etiketlenir**. Etiketler hocaya aşama aşama ilerlemeyi göstermek içindir.
 
+> **Güncel sıra (2 Aralık 2026 kararı).** Depo 4 Kasım'da sıfırdan kurulduğu için ortada ORM'e taşınacak ham SQL kodu yoktu.
+> Hoca "ham SQL'den ORM'e geçiş" istediğinden sıra şöyle: önce özellikler **parametreli ham SQL** ile yazılır,
+> sonra **yalnızca depo katmanı** Drizzle'a taşınır. Servisler, sayfalar ve testler bu geçişte değişmez; Faz 3'ün
+> entegrasyon testleri ORM geçişinin karakterizasyon testleri olur. Aşağıdaki eski faz açıklamaları bu sıraya göre okunur.
+>
+> | Faz | İçerik | Rubrik | Durum |
+> |---|---|---|---|
+> | 1 | Next.js iskeleti, ham SQL katmanı, hata modeli, Vitest, CI, Vercel ayarı | altyapı | ✅ |
+> | 2 | Kimlik: DB oturumu, kayıt/giriş/çıkış, roller, hız sınırı, güvenlik başlıkları | Aşama 4 | sırada |
+> | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, admin, trendler | Aşama 3 | |
+> | 4 | ORM geçişi: depolar → Drizzle | Aşama 5 | |
+> | 5 | REST API tamamlama, Postman koleksiyonu, API testleri | Aşama 5 | |
+> | 6 | Yayın (Vercel + Neon 18 + Blob), PWA → Google Play, final sunum | Aşama 6 | |
+
 | Etiket | Ne zaman | Rubrik karşılığı |
 |---|---|---|
-| `asama-2-veritabani` | `94ff6e0` commit'ine (zaten yapıldı, etiket eklenecek) | Aşama 2 |
-| `asama-3-ham-sql` | Mevcut `main` (`97b4c86`) — ORM geçişinden **önce** | Aşama 3 (+ 4'ün ilk hali) |
-| `asama-4-guvenlik` | Faz 3 sonu | Aşama 4 |
+| `asama-4-guvenlik` | Faz 2 sonu | Aşama 4 |
+| `asama-3-ham-sql` | Faz 3 sonu — ORM geçişinden **önce**, ham SQL kodun hocaya gösterileceği nokta | Aşama 3 |
 | `asama-5-api-orm` | Faz 5 sonu | Aşama 5 |
 | `v1.0` | Faz 6 sonu | Aşama 6 |
+
+Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdir.
 
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 
