@@ -5,6 +5,7 @@
 //   node scripts/db.mjs seed demo          → demo kullanıcılar, ilanlar, teklifler (yalnızca yerel/demo)
 //   node scripts/db.mjs reset              → şemayı siler, migrate + referans + demo (YALNIZCA yerel)
 //   node scripts/db.mjs test               → test veritabanını sıfırlar ve db/testler/*.sql kural testlerini koşar
+//   node scripts/db.mjs yonetici <eposta>  → kayıtlı bir kullanıcıyı yönetici yapar (canlıda ilk admin için)
 //
 //   --test bayrağı: DATABASE_URL_TEST üzerinde çalışır.
 //
@@ -97,6 +98,19 @@ async function sifirla(db) {
   console.log("  ✓ şema silindi");
 }
 
+// Şifre hiçbir yerde yazılmaz/aktarılmaz: kişi önce sitede normal kayıt olur, sonra burada yalnızca rolü yükselir
+async function yoneticiYap(db, eposta) {
+  if (!eposta || !/^[^@\s]+@[^@\s]+$/.test(eposta)) throw new Error("Kullanım: yonetici <e-posta>");
+  const { rows } = await db.query(
+    `UPDATE kullanici SET rol = 'admin'
+      WHERE lower(eposta) = lower($1) AND silinme_tarihi IS NULL AND aktif_mi
+      RETURNING id, ad_soyad`,
+    [eposta.trim()],
+  );
+  if (!rows.length) throw new Error("Bu e-postayla aktif bir hesap yok. Önce sitede kayıt ol.");
+  console.log(`  ✓ ${rows[0].ad_soyad} (#${rows[0].id}) artık yönetici. Sitede sayfayı yenilemesi yeterli.`);
+}
+
 async function kuralTestleri(db) {
   let basarisiz = 0;
   for (const { ad, yol } of await sqlDosyalari("db/testler")) {
@@ -131,6 +145,9 @@ try {
       await migrate(db);
       await seed(db, "referans");
       await seed(db, "demo");
+      break;
+    case "yonetici":
+      await yoneticiYap(db, arguman);
       break;
     case "test":
       await sifirla(db);

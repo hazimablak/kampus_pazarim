@@ -1,0 +1,31 @@
+# Canlı sitede bir hesabı yönetici yapar: GitHub → Actions → "Yönetici yap" → Run workflow → e-posta.
+# Önce o e-postayla sitede normal kayıt olunmalı. Şifre burada hiç kullanılmaz.
+# Bu düğmeyi yalnızca deponun yazma yetkisi olanlar çalıştırabilir.
+name: Yönetici yap
+
+on:
+  workflow_dispatch:
+    inputs:
+      eposta:
+        description: "Yönetici yapılacak hesabın e-postası (sitede kayıtlı olmalı)"
+        required: true
+        type: string
+
+jobs:
+  yonetici:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: canli
+    env:
+      DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+      DATABASE_SSL: "true"
+      EPOSTA: ${{ inputs.eposta }} # komut satırına doğrudan yazılmaz (komut enjeksiyonuna karşı)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Rolü yükselt
+        run: node scripts/db.mjs yonetici "$EPOSTA"

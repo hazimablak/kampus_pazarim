@@ -160,10 +160,10 @@ function Karsilama() {
           buluşun.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <LinkButon href="/kayit" boyut="buyuk" className="bg-white !text-marka-900 hover:bg-marka-50">
+          <LinkButon href="/kayit" tur="beyaz" boyut="buyuk">
             Ücretsiz kayıt ol
           </LinkButon>
-          <LinkButon href="/guvenli-alisveris" tur="sessiz" boyut="buyuk" className="!text-white hover:bg-white/10">
+          <LinkButon href="/guvenli-alisveris" tur="koyuSessiz" boyut="buyuk">
             Nasıl çalışır?
           </LinkButon>
         </div>
