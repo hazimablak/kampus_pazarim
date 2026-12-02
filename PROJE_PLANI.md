@@ -665,7 +665,7 @@ Her faz ayrı bir git dalında (`faz-1-altyapi` …) yapılır. Faz bitince CI y
 > |---|---|---|---|
 > | 1 | Next.js iskeleti, ham SQL katmanı, hata modeli, Vitest, CI, Vercel ayarı | altyapı | ✅ |
 > | 2 | Kimlik: DB oturumu, kayıt/giriş/çıkış, roller, hız sınırı, güvenlik başlıkları; canlı DB için tek tıkla migration iş akışı | Aşama 4 | ✅ |
-> | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, şifre değiştirme, admin (kullanıcı askıya alınca tüm oturumları silinir), trendler | Aşama 3 | sırada |
+> | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, şifre değiştirme, admin (kullanıcı askıya alınca tüm oturumları silinir), trendler | Aşama 3 | ✅ (PR bekliyor) |
 > | 4 | ORM geçişi: depolar → Drizzle | Aşama 5 | |
 > | 5 | REST API tamamlama, Postman koleksiyonu, API testleri | Aşama 5 | |
 > | 6 | Yayın (Vercel + Neon 18 + Blob), PWA → Google Play, final sunum | Aşama 6 | |
@@ -678,6 +678,22 @@ Her faz ayrı bir git dalında (`faz-1-altyapi` …) yapılır. Faz bitince CI y
 | `v1.0` | Faz 6 sonu | Aşama 6 |
 
 Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdir.
+
+### Faz 3 kararları (2 Aralık 2026)
+
+- **Migration 0002:** `kullanici_engel` (engel varsa iki yönde teklif verilemez, trigger), `kullanici.silinme_tarihi`
+  (hesap silme = anonimleştirme; tamamlanmış alım-satım ve yorumlar "Silinmiş Kullanıcı" olarak kalır), görsel adresi
+  `https://` veya `/yuklemeler/`, `/demo/`; arama için `pg_trgm` GIN index'leri; yönetici `kaldirildi → engellendi`
+  geçişi (sahibi ilanı kaldırıp sonra yayınlayarak denetimden kaçamasın).
+- **Fotoğraf yükleme (§7.2'den sapma):** istemciden doğrudan Blob'a yükleme yerine, fotoğraf tarayıcıda 1600 px'e
+  küçültülüp WebP'ye çevrilir ve `POST /api/yukleme` ile sunucudan geçer. Gerekçe: sunucu dosya türünü ilk baytlardan
+  doğrulayabiliyor, yeniden kodlama konum (EXIF/GPS) bilgisini siliyor, dosyalar ~200 KB olduğu için 4.5 MB gövde
+  sınırına takılmıyor. Sıralama sürükle-bırak yerine erişilebilir "öne/arkaya al" düğmeleriyle.
+- **Gizlilik:** herkese açık yerlerde ad "Ayşe Y." biçiminde; e-posta hiçbir kullanıcıya gösterilmez.
+- **Güven:** kampüs rozeti "doğrulandı" demez (e-posta sahipliği v1.1'de kodla doğrulanacak), yalnızca alan adını gösterir.
+- **Favoriler:** yayından kaldırılan ilan favorilerde görünmez (tekrar yayınlanınca geri gelir); 404'e giden kart olmasın.
+- **Play gereksinimleri:** `/hesap-silme` (web'den yol gösterir), Hesabım → Ayarlar → Hesabı sil, engelleme, şikâyet,
+  `/gizlilik`, `/kullanim-kosullari`. Hukuki metinler yayından önce bir uzmana okutulmalı.
 
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 
