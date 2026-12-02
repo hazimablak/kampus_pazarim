@@ -40,6 +40,7 @@ const KISIT_MESAJLARI: Record<string, string> = {
   uq_universite_ad: "Bu üniversite zaten kayıtlı.",
   uq_universite_alan_adi: "Bu e-posta alan adı başka bir üniversiteye ait.",
   uq_gorsel_sira: "Görsel sırası tekrar ediyor.",
+  ux_kullanici_ogrenci_eposta: "Bu okul e-posta adresi başka bir hesapta kullanılıyor.",
   kullanici_engel_pkey: "Bu kullanıcıyı zaten engelledin.",
   favori_pkey: "Bu ilan zaten favorilerinde.",
   chk_engel_kendisi: "Kendini engelleyemezsin.",

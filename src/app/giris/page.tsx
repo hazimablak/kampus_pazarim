@@ -17,9 +17,14 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
       <h1 className="text-xl font-bold">Giriş yap</h1>
       <AksiyonFormu action={girisAksiyon} className="mt-5 space-y-4">
         <input type="hidden" name="sonra" value={sonra} />
-        <Alan ad="eposta" etiket="Üniversite e-postası">
+        <Alan ad="eposta" etiket="E-posta">
           <input id="eposta" name="eposta" type="email" required autoComplete="email" className={girdiSinifi} />
         </Alan>
+        <div className="-mb-1 flex justify-end">
+          <Link href="/sifremi-unuttum" className="text-sm font-medium text-marka-700 hover:underline">
+            Şifremi unuttum
+          </Link>
+        </div>
         <Alan ad="sifre" etiket="Şifre">
           <input
             id="sifre"
@@ -34,7 +39,7 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
       </AksiyonFormu>
       <p className="mt-5 text-center text-sm text-stone-600">
         Hesabın yok mu?{" "}
-        <Link href="/kayit" className="font-medium text-indigo-700 hover:underline">
+        <Link href="/kayit" className="font-medium text-marka-700 hover:underline">
           Kayıt ol
         </Link>
       </p>

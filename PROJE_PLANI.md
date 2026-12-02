@@ -695,6 +695,19 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - **Play gereksinimleri:** `/hesap-silme` (web'den yol gösterir), Hesabım → Ayarlar → Hesabı sil, engelleme, şikâyet,
   `/gizlilik`, `/kullanim-kosullari`. Hukuki metinler yayından önce bir uzmana okutulmalı.
 
+### Faz 3b — E-posta ve öğrenci doğrulaması (2 Aralık 2026 kararı; v1.1'den öne alındı)
+
+- Sorun: kayıt yalnızca alan adına bakıyordu (başkasının okul adresiyle hesap açılabiliyordu) ve öğrencilerin çoğu okul
+  mailini günlük kullanmıyor.
+- Karar: giriş adresi serbest (Gmail olabilir) ve kodla doğrulanır; okul adresi ayrı alanda (`ogrenci_eposta`) bir kez
+  kodla doğrulanır → "Doğrulanmış öğrenci". İlan ve teklif için şart; gezinmek, favori serbest. Okul adresiyle kayıt
+  olunduysa tek kod ikisini doğrular. Doğrulanmış okul adresiyle de giriş yapılabilir. Bir okul adresi tek hesap.
+- Migration 0003: alan adı kuralı (K1) `ogrenci_eposta`'ya taşındı; `dogrulama_kodu` (özet saklanır, 15 dk, 5 deneme,
+  yalnızca son kod geçerli). Şifre sıfırlama aynı altyapıyla (kayıtlı/kayıtsız adres aynı cevap).
+- Gönderim: Resend HTTP API; yerelde konsol, testte bellek.
+- Admin hesabı kişisel/şirket adresiyle açılır (mezuniyette okul maili kapanabilir); yönetici için öğrenci doğrulaması
+  yalnızca kendisi ilan/teklif verecekse gerekir.
+
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 
 - [ ] `docs/TASARIM_VE_KAPSAM.md` bölüm 4'teki akışla prova (15 dk).

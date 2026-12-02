@@ -16,7 +16,7 @@ export async function kayitAksiyon(_: AksiyonSonucu, fd: FormData): Promise<Aksi
   } catch (e) {
     return hataSonucu(e);
   }
-  redirect("/"); // redirect try dışında: Next.js yönlendirmeyi hata fırlatarak yapar
+  redirect("/dogrula?yeni=1"); // redirect try dışında: Next.js yönlendirmeyi hata fırlatarak yapar
 }
 
 export async function girisAksiyon(_: AksiyonSonucu, fd: FormData): Promise<AksiyonSonucu> {

@@ -20,6 +20,7 @@ import { dogrula } from "@/server/dogrulama/ortak";
 import { girisSemasi, kayitSemasi } from "@/server/dogrulama/auth";
 import { UygulamaHatasi, pgHatasiCevir } from "@/server/hatalar";
 import { SINIRLAR, kontrolEt, sayVeKontrolEt } from "@/server/hiz-siniri";
+import { kayitKoduGonder } from "@/server/servisler/dogrulama";
 
 // Kimlik servisi (PROJE_PLANI.md §7.1, §9.2). Çerezle ilgilenmez: token üretir/alır.
 // Böylece aynı servis hem server action'lardan hem REST uçlarından hem de testlerden çağrılır.
@@ -34,11 +35,14 @@ export type AktifKullanici = {
   adSoyad: string;
   eposta: string;
   universiteAdi: string;
+  epostaDogrulandi: boolean;
+  /** Okul e-postası kodla doğrulandı: ilan ve teklif verebilir */
+  ogrenciDogrulandi: boolean;
 };
 
-/** Alan adı kuralı veritabanında da trigger ile korunuyor; burada kullanıcıya daha net mesaj vermek için önce bakıyoruz */
-function epostaUniversiteyeAitMi(eposta: string, alanAdi: string): boolean {
-  const alan = eposta.split("@")[1] ?? "";
+/** e-posta bu üniversitenin (alt) alan adında mı */
+export function epostaUniversiteyeAitMi(eposta: string, alanAdi: string): boolean {
+  const alan = eposta.split("@")[1]?.toLowerCase() ?? "";
   return alan === alanAdi || alan.endsWith("." + alanAdi);
 }
 
@@ -48,16 +52,19 @@ export async function kayitOl(girdi: unknown, baglam: IstekBaglami): Promise<{ t
 
   const uni = await universite(v.universiteId);
   if (!uni) throw new UygulamaHatasi("DOGRULAMA", "Üniversite bulunamadı.", { universiteId: "Üniversite seç." });
-  if (!epostaUniversiteyeAitMi(v.eposta, uni.eposta_alan_adi)) {
-    const mesaj = `${uni.ad} için e-posta adresin @${uni.eposta_alan_adi} ile bitmeli.`;
+  // Kişisel e-posta (Gmail vb.) serbest. Bir okul adresi yazıldıysa seçilen üniversiteye ait olmalı:
+  // yanlış üniversite seçimini burada yakalarız, sonra öğrenci doğrulaması takılmasın.
+  if (v.eposta.endsWith(".edu.tr") && !epostaUniversiteyeAitMi(v.eposta, uni.eposta_alan_adi)) {
+    const mesaj = `Bu okul adresi ${uni.ad}'ne ait değil. Üniversiteni doğru seçtiğinden emin ol ya da kişisel e-postanı yaz.`;
     throw new UygulamaHatasi("DOGRULAMA", mesaj, { eposta: mesaj });
   }
 
   const sifreHash = await sifreHashle(v.sifre);
   const token = yeniToken();
+  let kullaniciId: number;
   try {
     // Kullanıcı ve ilk oturumu birlikte: biri başarısız olursa ikisi de olmaz
-    await transaction(async (db) => {
+    kullaniciId = await transaction(async (db) => {
       const k = await kullaniciOlustur(
         { universiteId: v.universiteId, adSoyad: v.adSoyad, eposta: v.eposta, sifreHash },
         db,
@@ -71,10 +78,13 @@ export async function kayitOl(girdi: unknown, baglam: IstekBaglami): Promise<{ t
         },
         db,
       );
+      return k.id;
     });
   } catch (e) {
     throw pgHatasiCevir(e);
   }
+  // Doğrulama kodu hemen gider. Gönderim başarısız olsa da kayıt tamamdır: kullanıcı kodu sonra yeniden ister.
+  await kayitKoduGonder(kullaniciId).catch((e) => console.error("Kayıt doğrulama kodu gönderilemedi:", e));
   return { token };
 }
 
@@ -126,6 +136,8 @@ export async function oturumuCoz(token: string | undefined | null): Promise<Akti
     adSoyad: o.ad_soyad,
     eposta: o.eposta,
     universiteAdi: o.universite_adi,
+    epostaDogrulandi: o.eposta_dogrulandi,
+    ogrenciDogrulandi: o.ogrenci_dogrulandi,
   };
 }
 

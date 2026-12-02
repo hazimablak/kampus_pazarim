@@ -42,7 +42,7 @@ export default async function Hesabim() {
           <h1 className="text-xl font-bold text-stone-900">{k.adSoyad}</h1>
           <p className="text-sm text-stone-600">{k.universiteAdi}</p>
           <div className="mt-2">
-            <KampusRozeti alanAdi={alanAdi} />
+            <KampusRozeti alanAdi={alanAdi} dogrulandi={k.ogrenciDogrulandi} />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

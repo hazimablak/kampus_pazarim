@@ -15,7 +15,10 @@ export default async function KayitSayfasi() {
   return (
     <div className="mx-auto max-w-sm rounded-2xl border border-stone-200 bg-white p-6">
       <h1 className="text-xl font-bold">Kayıt ol</h1>
-      <p className="mt-1 text-sm text-stone-600">Yalnızca üniversite e-postasıyla kayıt olunabilir.</p>
+      <p className="mt-1 text-sm text-stone-600">
+        Her gün kullandığın e-postayla kayıt ol. İlan ya da teklif vermeden önce okul e-postanla bir kez öğrenci
+        olduğunu doğrularız.
+      </p>
       <AksiyonFormu action={kayitAksiyon} className="mt-5 space-y-4">
         <Alan ad="adSoyad" etiket="Ad soyad">
           <input
@@ -28,26 +31,30 @@ export default async function KayitSayfasi() {
             className={girdiSinifi}
           />
         </Alan>
-        <Alan ad="universiteId" etiket="Üniversite">
+        <Alan ad="universiteId" etiket="Üniversiten">
           <select id="universiteId" name="universiteId" required defaultValue="" className={girdiSinifi}>
             <option value="" disabled>
               Seç…
             </option>
             {unis.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.ad} (@{u.eposta_alan_adi})
+                {u.ad}
               </option>
             ))}
           </select>
         </Alan>
-        <Alan ad="eposta" etiket="Üniversite e-postası">
+        <Alan
+          ad="eposta"
+          etiket="E-posta"
+          ipucu="Gmail gibi kişisel adresin olabilir. Okul adresini yazarsan doğrulama tek adımda biter."
+        >
           <input
             id="eposta"
             name="eposta"
             type="email"
             required
             autoComplete="email"
-            placeholder="ad.soyad@ogr.universite.edu.tr"
+            placeholder="ornek@gmail.com"
             className={girdiSinifi}
           />
         </Alan>
@@ -66,7 +73,7 @@ export default async function KayitSayfasi() {
       </AksiyonFormu>
       <p className="mt-5 text-center text-sm text-stone-600">
         Zaten üye misin?{" "}
-        <Link href="/giris" className="font-medium text-indigo-700 hover:underline">
+        <Link href="/giris" className="font-medium text-marka-700 hover:underline">
           Giriş yap
         </Link>
       </p>

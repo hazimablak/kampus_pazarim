@@ -90,3 +90,15 @@ Bilgisayara bir şey kurmadan, GitHub üzerinden:
 
 `NEXT_PUBLIC_ILETISIM_EPOSTA` ortam değişkeni gizlilik, kullanım koşulları ve hesap silme sayfalarında gösterilir
 (Google Play bu sayfalarda bir iletişim yolu ister).
+
+## E-posta (doğrulama kodu ve şifre sıfırlama)
+
+Kayıtta her gün kullanılan adres (Gmail olabilir) kodla doğrulanır. İlan ve teklif için okul e-postası **bir kez**
+kodla doğrulanır ("Doğrulanmış öğrenci"); okul adresiyle kayıt olunduysa tek kod ikisini birden doğrular.
+
+1. resend.com'da hesap aç → **Domains → Add domain** → `marifetlabs.com`. Verdiği DNS kayıtlarını Vercel →
+   **Domains → marifetlabs.com → DNS Records**'a ekle, Resend'de **Verify**.
+2. Resend → **API Keys → Create** (izin: yalnızca gönderme) → Vercel'e `RESEND_API_KEY` olarak ekle (Secret).
+3. Gerekirse `EPOSTA_GONDEREN` (varsayılan `Kampüs Pazarım <noreply@marifetlabs.com>`). **Redeploy**.
+
+Yerelde `RESEND_API_KEY` boşsa kodlar `npm run dev` konsoluna yazılır; testlerde bellekte tutulur.

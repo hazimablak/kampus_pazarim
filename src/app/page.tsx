@@ -5,7 +5,7 @@ import { aramaSecenekleri, ilanAra, populerIlanlar } from "@/server/servisler/il
 import { FiltreFormu, FiltrePaneli, SiralamaFormu } from "@/components/FiltreFormu";
 import { IlanIzgarasi, IlanKarti } from "@/components/IlanKarti";
 import { Sayfalama } from "@/components/Sayfalama";
-import { BosDurum, LinkButon } from "@/components/ui";
+import { BosDurum, LinkButon, Uyari } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +52,11 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-8">
+      {p.sifre === "yenilendi" && (
+        <Uyari tur="basari" baslik="Şifren yenilendi.">
+          Giriş yaptın. Güvenliğin için diğer cihazlardaki oturumların kapatıldı.
+        </Uyari>
+      )}
       {!filtreli && !k && <Karsilama />}
 
       {populer.length > 0 && (

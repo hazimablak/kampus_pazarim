@@ -56,7 +56,7 @@ export default async function Profil({ params }: { params: Promise<{ id: string 
             </div>
             <p className="mt-1 text-stone-600">{profil.universite_adi}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <KampusRozeti alanAdi={profil.eposta_alan_adi} />
+              <KampusRozeti alanAdi={profil.eposta_alan_adi} dogrulandi={profil.ogrenci_dogrulandi} />
               <Rozet>
                 <CalendarDays className="size-3.5" aria-hidden />
                 {uyelikTarihi(profil.olusturma_tarihi)}

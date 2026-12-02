@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { School, Star } from "lucide-react";
+import { BadgeCheck, School, Star } from "lucide-react";
 import { basHarfler } from "@/lib/format";
 
 // Ortak arayüz parçaları. Sunucu bileşeni olarak da istemci bileşeni olarak da kullanılabilir (hook yok).
@@ -200,14 +200,22 @@ export function PuanGostergesi({
 }
 
 /**
- * Kayıt yalnızca üniversite e-posta alan adıyla yapılabilir. E-posta sahipliği henüz kodla doğrulanmadığı için
- * (v1.1) rozet "doğrulandı" demez; yalnızca hangi alan adıyla kayıtlı olduğunu söyler. Yanlış güven vermiyoruz.
+ * Öğrenci rozeti: yalnızca okul e-postası kodla doğrulanmışsa "Doğrulanmış öğrenci" der.
+ * Doğrulanmamış hesaba yanlış güven vermeyiz.
  */
-export function KampusRozeti({ alanAdi }: { alanAdi: string }) {
-  return (
-    <span title="Üniversite e-posta adresiyle kayıtlı">
+export function KampusRozeti({ alanAdi, dogrulandi }: { alanAdi: string; dogrulandi: boolean }) {
+  return dogrulandi ? (
+    <span title={`@${alanAdi} okul e-postasıyla doğrulandı`}>
       <Rozet renk="marka">
-        <School className="size-3.5" aria-hidden />@{alanAdi}
+        <BadgeCheck className="size-3.5" aria-hidden />
+        Doğrulanmış öğrenci
+      </Rozet>
+    </span>
+  ) : (
+    <span title="Okul e-postası henüz doğrulanmadı">
+      <Rozet>
+        <School className="size-3.5" aria-hidden />
+        Doğrulanmamış
       </Rozet>
     </span>
   );

@@ -47,11 +47,18 @@ describe("kayıt", () => {
     expect(satir?.sifre_hash).not.toContain("guvenli123");
   });
 
-  it("başka üniversitenin e-postasını reddeder", async () => {
-    const sonuc = await hataKodu(
-      kayitOl({ adSoyad: "Test", eposta: "x@gmail.com", sifre: "guvenli123", universiteId: SIIRT }, baglam()),
+  it("kişisel e-postayla kayıt olunur; başka üniversitenin okul adresi reddedilir", async () => {
+    const { token } = await kayitOl(
+      { adSoyad: "Gmail Kişi", eposta: `g${Date.now()}@gmail.com`, sifre: "guvenli123", universiteId: SIIRT },
+      baglam(),
     );
-    expect(sonuc).toBe("DOGRULAMA: Siirt Üniversitesi için e-posta adresin @siirt.edu.tr ile bitmeli.");
+    expect(await oturumuCoz(token)).toMatchObject({ epostaDogrulandi: false, ogrenciDogrulandi: false });
+    const sonuc = await hataKodu(
+      kayitOl({ adSoyad: "Test", eposta: "x@ogr.batman.edu.tr", sifre: "guvenli123", universiteId: SIIRT }, baglam()),
+    );
+    expect(sonuc).toBe(
+      "DOGRULAMA: Bu okul adresi Siirt Üniversitesi'ne ait değil. Üniversiteni doğru seçtiğinden emin ol ya da kişisel e-postanı yaz.",
+    );
   });
 
   it("aynı e-postayı büyük harfle de olsa ikinci kez kabul etmez", async () => {
