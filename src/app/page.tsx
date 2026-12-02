@@ -18,7 +18,7 @@ export default async function AnaSayfa() {
   const veri = await veriyiOku();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-16">
+    <div className="mx-auto max-w-3xl py-8">
       <p className="text-sm font-semibold tracking-wide text-indigo-700 uppercase">Yapım aşamasında</p>
       <h1 className="mt-2 text-4xl font-bold tracking-tight">Kampüs Pazarım</h1>
       <p className="mt-3 text-lg text-stone-600">
@@ -58,6 +58,6 @@ export default async function AnaSayfa() {
           et.
         </p>
       )}
-    </main>
+    </div>
   );
 }

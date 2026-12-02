@@ -4,6 +4,10 @@
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
+html {
+  @apply bg-stone-50;
+}
+
 body {
   @apply bg-stone-50 text-stone-900 antialiased;
 }
