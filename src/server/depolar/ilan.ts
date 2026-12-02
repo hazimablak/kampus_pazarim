@@ -289,7 +289,7 @@ export function favoriler(kullaniciId: number): Promise<(IlanKarti & { eklenme_t
        JOIN kullanici  s  ON s.id  = il.satici_id
        JOIN universite u  ON u.id  = s.universite_id
        JOIN kategori   kt ON kt.id = il.kategori_id
-      WHERE f.kullanici_id = $1 AND il.durum <> 'engellendi' AND s.aktif_mi
+      WHERE f.kullanici_id = $1 AND il.durum NOT IN ('engellendi', 'kaldirildi') AND s.aktif_mi
       ORDER BY f.eklenme_tarihi DESC`,
     [kullaniciId],
   );

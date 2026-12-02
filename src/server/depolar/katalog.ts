@@ -62,7 +62,7 @@ export async function universiteninKullanicisiVarMi(id: number): Promise<boolean
 // ---------------------------------------------------------------- Kategori
 
 export type Kategori = { id: number; ad: string; ust_kategori_id: number | null };
-export type KategoriAgaci = Kategori & { altlar: Kategori[]; ilan_sayisi: number };
+export type KategoriAgaci = Kategori & { altlar: (Kategori & { ilan_sayisi: number })[]; ilan_sayisi: number };
 
 export function kategoriler(): Promise<Kategori[]> {
   return sorgu<Kategori>(
