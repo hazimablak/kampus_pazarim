@@ -1,0 +1,49 @@
+# Her push ve PR'da: biçim, lint, tip, veritabanı kural testleri, uygulama testleri, build.
+# Kırmızıyken main'e birleştirme yapılmaz (PROJE_PLANI.md §10).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        # Yerel kurulum ve Neon ile aynı ana sürüm: hata kodları sürüme göre değişebiliyor (23001 vs 23503)
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kampus_pazarim_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/kampus_pazarim_test
+      DATABASE_SSL: "false"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Veritabanı kural testleri
+        run: npm run db:test
+      - name: Uygulama testleri
+        run: npm test
+      - run: npm run build
