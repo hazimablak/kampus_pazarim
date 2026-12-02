@@ -104,6 +104,7 @@ export type IlanDetayi = {
   universite_id: number;
   universite_adi: string;
   eposta_alan_adi: string;
+  satici_ogrenci_dogrulandi: boolean;
   ortalama_puan: string | null;
   degerlendirme_sayisi: number;
   tamamlanan_satis: number;
@@ -119,6 +120,7 @@ export function ilanDetayi(id: number, istemci?: Istemci): Promise<IlanDetayi | 
             kt.ad AS kategori_adi, kt.ust_kategori_id, ust.ad AS ust_kategori_adi,
             s.ad_soyad AS satici_ad, s.aktif_mi AS satici_aktif, s.olusturma_tarihi AS satici_uyelik,
             u.id AS universite_id, u.ad AS universite_adi, u.eposta_alan_adi,
+            s.ogrenci_dogrulama_tarihi IS NOT NULL AS satici_ogrenci_dogrulandi,
             p.ortalama_puan, p.degerlendirme_sayisi::int,
             (SELECT count(*)::int FROM ilan x WHERE x.satici_id = il.satici_id AND x.durum = 'satildi') AS tamamlanan_satis,
             (SELECT count(*)::int FROM favori f WHERE f.ilan_id = il.id) AS favori_sayisi,

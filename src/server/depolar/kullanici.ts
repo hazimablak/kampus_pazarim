@@ -10,10 +10,18 @@ export type KullaniciKimlik = {
   universite_id: number;
 };
 
-/** Giriş için: e-posta büyük/küçük harf duyarsız (ux_kullanici_eposta index'i lower(eposta) üzerinde) */
+/**
+ * Giriş için: kayıtlı e-posta ya da DOĞRULANMIŞ okul e-postası (büyük/küçük harf duyarsız).
+ * İkisi farklı hesaplarda çakışırsa giriş adresi önceliklidir.
+ */
 export function epostaIleKullanici(eposta: string): Promise<KullaniciKimlik | null> {
   return tekSatir<KullaniciKimlik>(
-    `SELECT id, sifre_hash, rol, aktif_mi, universite_id FROM kullanici WHERE lower(eposta) = lower($1)`,
+    `SELECT id, sifre_hash, rol, aktif_mi, universite_id
+       FROM kullanici
+      WHERE lower(eposta) = lower($1)
+         OR (lower(ogrenci_eposta) = lower($1) AND ogrenci_dogrulama_tarihi IS NOT NULL)
+      ORDER BY (lower(eposta) = lower($1)) DESC
+      LIMIT 1`,
     [eposta],
   );
 }
@@ -51,6 +59,7 @@ export type Profil = {
   universite_id: number;
   universite_adi: string;
   eposta_alan_adi: string;
+  ogrenci_dogrulandi: boolean;
   ortalama_puan: string | null;
   degerlendirme_sayisi: number;
   tamamlanan_satis: number;
@@ -62,6 +71,7 @@ export function profil(id: number): Promise<Profil | null> {
   return tekSatir<Profil>(
     `SELECT k.id, k.ad_soyad, k.rol, k.aktif_mi, k.olusturma_tarihi,
             u.id AS universite_id, u.ad AS universite_adi, u.eposta_alan_adi,
+            k.ogrenci_dogrulama_tarihi IS NOT NULL AS ogrenci_dogrulandi,
             p.ortalama_puan, p.degerlendirme_sayisi::int,
             (SELECT count(*)::int FROM v_islem_detay v WHERE v.satici_id = k.id AND v.islem_durum = 'tamamlandi') AS tamamlanan_satis,
             (SELECT count(*)::int FROM v_islem_detay v WHERE v.alici_id = k.id AND v.islem_durum = 'tamamlandi') AS tamamlanan_alis
@@ -122,12 +132,14 @@ export async function hesabiAnonimlestir(id: number, rastgeleHash: string, istem
   await sorgu(
     `UPDATE kullanici k
         SET ad_soyad = 'Silinmiş Kullanıcı',
-            eposta = 'silinmis-' || k.id || '-' || substr(md5(random()::text), 1, 8) || '@' || u.eposta_alan_adi,
+            eposta = 'silinmis-' || k.id || '-' || substr(md5(random()::text), 1, 8) || '@silinmis.invalid',
+            ogrenci_eposta = NULL,
+            ogrenci_dogrulama_tarihi = NULL,
+            eposta_dogrulama_tarihi = NULL,
             sifre_hash = $2,
             aktif_mi = false,
             silinme_tarihi = now()
-       FROM universite u
-      WHERE k.id = $1 AND u.id = k.universite_id`,
+      WHERE k.id = $1`,
     [id, rastgeleHash],
     istemci,
   );
@@ -139,6 +151,7 @@ export async function kisiselKayitlariSil(id: number, istemci: Istemci): Promise
   await sorgu(`DELETE FROM favori WHERE kullanici_id = $1`, [id], istemci);
   await sorgu(`DELETE FROM bildirim WHERE kullanici_id = $1`, [id], istemci);
   await sorgu(`DELETE FROM kullanici_engel WHERE engelleyen_id = $1 OR engellenen_id = $1`, [id], istemci);
+  await sorgu(`DELETE FROM dogrulama_kodu WHERE kullanici_id = $1`, [id], istemci);
   await sorgu(`UPDATE ilan_goruntulenme SET kullanici_id = NULL WHERE kullanici_id = $1`, [id], istemci);
 }
 
@@ -183,4 +196,72 @@ export function kullaniciRolu(
 
 export async function aktiflikYaz(id: number, aktif: boolean, istemci: Istemci): Promise<void> {
   await sorgu(`UPDATE kullanici SET aktif_mi = $2 WHERE id = $1`, [id, aktif], istemci);
+}
+
+// ---------------------------------------------------------------- Doğrulama
+
+export type DogrulamaBilgisi = {
+  id: number;
+  ad_soyad: string;
+  eposta: string;
+  eposta_dogrulama_tarihi: Date | null;
+  ogrenci_eposta: string | null;
+  ogrenci_dogrulama_tarihi: Date | null;
+  universite_id: number;
+  universite_adi: string;
+  eposta_alan_adi: string;
+  aktif_mi: boolean;
+};
+
+export function dogrulamaBilgisi(id: number, istemci?: Istemci): Promise<DogrulamaBilgisi | null> {
+  return tekSatir<DogrulamaBilgisi>(
+    `SELECT k.id, k.ad_soyad, k.eposta, k.eposta_dogrulama_tarihi, k.ogrenci_eposta, k.ogrenci_dogrulama_tarihi,
+            k.universite_id, u.ad AS universite_adi, u.eposta_alan_adi, k.aktif_mi
+       FROM kullanici k JOIN universite u ON u.id = k.universite_id
+      WHERE k.id = $1 AND k.silinme_tarihi IS NULL`,
+    [id],
+    istemci,
+  );
+}
+
+export async function epostaDogrulandiYaz(id: number, istemci?: Istemci): Promise<void> {
+  await sorgu(
+    `UPDATE kullanici SET eposta_dogrulama_tarihi = COALESCE(eposta_dogrulama_tarihi, now()) WHERE id = $1`,
+    [id],
+    istemci,
+  );
+}
+
+/** Okul adresini doğrulanmış olarak yazar. Başka hesapta varsa unique index 23505 fırlatır. */
+export async function ogrenciDogrulandiYaz(id: number, ogrenciEposta: string, istemci?: Istemci): Promise<void> {
+  await sorgu(
+    `UPDATE kullanici SET ogrenci_eposta = $2, ogrenci_dogrulama_tarihi = now() WHERE id = $1`,
+    [id, ogrenciEposta],
+    istemci,
+  );
+}
+
+/** Bu okul adresi başka bir hesapta kayıtlı mı (doğrulanmış ya da eski kayıttan kalma) */
+export async function ogrenciEpostasiBaskasindaMi(id: number, ogrenciEposta: string): Promise<boolean> {
+  return !!(await tekSatir(
+    `SELECT 1 FROM kullanici WHERE lower(ogrenci_eposta) = lower($2) AND id <> $1 AND silinme_tarihi IS NULL`,
+    [id, ogrenciEposta],
+  ));
+}
+
+export async function ogrenciDogrulandiMi(id: number): Promise<boolean> {
+  return !!(await tekSatir(`SELECT 1 FROM kullanici WHERE id = $1 AND ogrenci_dogrulama_tarihi IS NOT NULL`, [id]));
+}
+
+/** Şifre sıfırlama: giriş adresi ya da doğrulanmış okul adresiyle hesabı bul */
+export function sifirlanacakHesap(eposta: string): Promise<{ id: number; ad_soyad: string; aktif_mi: boolean } | null> {
+  return tekSatir(
+    `SELECT id, ad_soyad, aktif_mi
+       FROM kullanici
+      WHERE silinme_tarihi IS NULL
+        AND (lower(eposta) = lower($1) OR (lower(ogrenci_eposta) = lower($1) AND ogrenci_dogrulama_tarihi IS NOT NULL))
+      ORDER BY (lower(eposta) = lower($1)) DESC
+      LIMIT 1`,
+    [eposta],
+  );
 }

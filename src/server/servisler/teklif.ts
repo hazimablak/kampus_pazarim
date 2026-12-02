@@ -9,6 +9,7 @@ import { dogrula } from "@/server/dogrulama/ortak";
 import { degerlendirmeSemasi, kabulSemasi, teklifSemasi } from "@/server/dogrulama/pazar";
 import { UygulamaHatasi, pgHatasiCevir } from "@/server/hatalar";
 import { SINIRLAR, sayVeKontrolEt } from "@/server/hiz-siniri";
+import { ogrenciGerekli } from "@/server/servisler/dogrulama";
 
 // Teklif → işlem → değerlendirme. Durum makinesi veritabanı fonksiyonlarındadır (teklif_kabul_et, islem_tamamla,
 // islem_iptal); burada yalnızca çağrılır ve aynı transaction içinde bildirimler üretilir (PROJE_PLANI.md §5.1 kural 5).
@@ -24,6 +25,7 @@ async function islem<T>(fn: () => Promise<T>): Promise<T> {
 
 export async function teklifVer(aktor: Aktor, ilanId: number, girdi: unknown): Promise<{ id: number }> {
   const a = aktorGerekli(aktor);
+  await ogrenciGerekli(a, "Teklif vermek");
   await sayVeKontrolEt(`teklif:${a.id}`, SINIRLAR.teklif);
   const v = dogrula(teklifSemasi, girdi);
   const ilan = await ilanDetayi(ilanId);

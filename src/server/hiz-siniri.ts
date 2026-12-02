@@ -12,6 +12,9 @@ export const SINIRLAR = {
   sikayet: { limit: 10, pencereSaniye: 24 * 60 * 60 }, // kullanıcı başına günlük şikâyet
   yukleme: { limit: 60, pencereSaniye: 60 * 60 }, // kullanıcı başına saatlik görsel yükleme
   sifre: { limit: 5, pencereSaniye: 15 * 60 }, // şifre değiştirme/hesap silmede yanlış mevcut şifre
+  kodKullanici: { limit: 5, pencereSaniye: 15 * 60 }, // kullanıcı başına gönderilen doğrulama kodu
+  kodEposta: { limit: 5, pencereSaniye: 60 * 60 }, // aynı adrese gönderilen doğrulama kodu
+  sifreSifirlamaIp: { limit: 20, pencereSaniye: 60 * 60 }, // IP başına şifre sıfırlama isteği
 } as const;
 
 type Sinir = { limit: number; pencereSaniye: number };

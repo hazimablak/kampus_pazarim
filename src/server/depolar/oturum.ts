@@ -10,6 +10,8 @@ export type GecerliOturum = {
   ad_soyad: string;
   eposta: string;
   universite_adi: string;
+  eposta_dogrulandi: boolean;
+  ogrenci_dogrulandi: boolean;
   uzatilmali: boolean;
 };
 
@@ -30,6 +32,8 @@ export function gecerliOturum(tokenOzeti: string, uzatmaEsigiGun: number): Promi
   return tekSatir<GecerliOturum>(
     `SELECT o.id AS oturum_id, k.id AS kullanici_id, k.rol, k.universite_id, k.ad_soyad, k.eposta,
             u.ad AS universite_adi,
+            k.eposta_dogrulama_tarihi IS NOT NULL AS eposta_dogrulandi,
+            k.ogrenci_dogrulama_tarihi IS NOT NULL AS ogrenci_dogrulandi,
             (o.son_kullanma < now() + make_interval(days => $2)) AS uzatilmali
        FROM oturum o
        JOIN kullanici  k ON k.id = o.kullanici_id

@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { tekSatir } from "@/server/db";
+import { sorgu, tekSatir } from "@/server/db";
 import { gorselKaydet } from "@/server/depolama";
 import { UygulamaHatasi } from "@/server/hatalar";
 import { aktoreCevir, kayitOl, oturumuCoz } from "@/server/servisler/auth";
@@ -22,6 +22,20 @@ export type TestKullanicisi = { aktor: GirisliAktor; token: string; eposta: stri
 export async function yeniKullanici(universiteId = SIIRT, adSoyad = "Test Öğrenci"): Promise<TestKullanicisi> {
   const eposta = `t${Date.now()}${++sira}@${ALAN[universiteId]}`;
   const { token } = await kayitOl({ adSoyad, eposta, sifre: "guvenli123", universiteId }, baglam());
+  // Pazaryeri testleri doğrulanmış öğrenciyle çalışır (doğrulama akışının kendi testleri ayrı)
+  await sorgu(
+    `UPDATE kullanici SET eposta_dogrulama_tarihi = now(), ogrenci_eposta = eposta, ogrenci_dogrulama_tarihi = now()
+      WHERE lower(eposta) = lower($1)`,
+    [eposta],
+  );
+  const aktor = aktoreCevir(await oturumuCoz(token));
+  if (!aktor) throw new Error("test kullanıcısı oluşturulamadı");
+  return { aktor, token, eposta };
+}
+
+/** Doğrulanmamış (yeni kayıt olmuş gibi) kullanıcı */
+export async function dogrulanmamisKullanici(eposta: string, universiteId = SIIRT): Promise<TestKullanicisi> {
+  const { token } = await kayitOl({ adSoyad: "Yeni Kişi", eposta, sifre: "guvenli123", universiteId }, baglam());
   const aktor = aktoreCevir(await oturumuCoz(token));
   if (!aktor) throw new Error("test kullanıcısı oluşturulamadı");
   return { aktor, token, eposta };
