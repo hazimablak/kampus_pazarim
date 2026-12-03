@@ -25,7 +25,10 @@
     "db:reset": "node --env-file-if-exists=.env.local scripts/db.mjs reset",
     "db:test": "node --env-file-if-exists=.env.local scripts/db.mjs test",
     "db:yonetici": "node --env-file-if-exists=.env.local scripts/db.mjs yonetici",
-    "api:postman": "npx -y newman@6.2.1 run docs/api/kampus-pazarim.postman_collection.json"
+    "api:postman": "npx -y newman@6.2.1 run docs/api/kampus-pazarim.postman_collection.json",
+    "docs:er": "node --env-file-if-exists=.env.local scripts/er-diyagrami.mjs",
+    "docs:er:png": "npm run docs:er && npx -y -p @mermaid-js/mermaid-cli@11.4.2 mmdc -i docs/er-diyagrami.mmd -o docs/er-diyagrami.png -s 3 -t neutral -b white -p scripts/puppeteer.json",
+    "db:explain": "node --env-file-if-exists=.env.local scripts/explain.mjs"
   },
   "dependencies": {
     "@vercel/blob": "2.9.0",
