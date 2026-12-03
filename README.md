@@ -62,6 +62,15 @@ tests/
   entegrasyon/       Gerçek test veritabanı üzerinde
 ```
 
+## REST API
+
+Web arayüzünün yaptığı her şey `/api` altındaki JSON uçlarıyla da yapılabilir; uçlar aynı servis katmanını
+kullandığı için yetki ve iş kuralları aynıdır. Uç listesi, hata biçimi ve Postman koleksiyonu: [`docs/api/`](docs/api/README.md).
+
+```bash
+npm run api:postman   # yerel sunucu açıkken Postman koleksiyonunu komut satırından çalıştırır
+```
+
 ## Sağlık kontrolü
 
 `GET /api/saglik` → `{"durum":"ok","veritabani":"ok","postgresql":"18.3","tabloSayisi":21}`. Veritabanına

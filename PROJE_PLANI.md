@@ -82,7 +82,7 @@ Depo: `Desktop\Software\kampus_pazarim` (git, `main` dalı)
 | Next.js iskeleti, sunucu temeli, testler, CI | ✅ Bitti (Faz 1, 2 Aralık 2026) | Next.js 15.5.29 + React 19.1.10 (güvenlik yamalı), Tailwind 4, ham SQL katmanı (`src/server/db`), hata modeli, `/api/saglik`, Vitest, GitHub Actions (`postgres:18`) |
 | Kimlik, pazaryeri, doğrulama, deployment | ✅ Bitti (Faz 2–3b) | Vercel + Neon 18 + Blob + Resend canlıda |
 | ORM geçişi (Drizzle) | ✅ Bitti (Faz 4, 3 Aralık 2026) | `docs/orm-gecisi.md`; `asama-3-ham-sql` etiketi ham SQL hâlini saklar |
-| REST API, Postman, API testleri | ⏳ Faz 5 | §8 |
+| REST API, Postman, API testleri | ✅ Bitti (Faz 5, 3 Aralık 2026) | 53 uç dosyası, `docs/api/` (54 istek / 103 kontrol), `tests/api/` |
 
 ### 2.1 Eski koddaki teknik borçlar (yeni kodda baştan doğru yapılacak)
 
@@ -670,7 +670,7 @@ Her faz ayrı bir git dalında (`faz-1-altyapi` …) yapılır. Faz bitince CI y
 > | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, şifre değiştirme, admin (kullanıcı askıya alınca tüm oturumları silinir), trendler | Aşama 3 | ✅ |
 > | 3b | E-posta + öğrenci doğrulaması, şifre sıfırlama, yönetici atama iş akışı | Aşama 4 | ✅ |
 > | 4 | ORM geçişi: depolar → Drizzle (4 commit; servisler ve sayfalar değişmedi) | Aşama 5 | ✅ |
-> | 5 | REST API tamamlama, Postman koleksiyonu, API testleri | Aşama 5 | |
+> | 5 | REST API tamamlama, Postman koleksiyonu, API testleri | Aşama 5 | ✅ |
 > | 6 | Yayın (Vercel + Neon 18 + Blob), PWA → Google Play, final sunum | Aşama 6 | |
 
 | Etiket | Ne zaman | Rubrik karşılığı |
@@ -725,6 +725,19 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
   olarak içe aktarabilir (`kayit` sayfası artık servisten okuyor).
 - Drizzle hataları `DrizzleQueryError` içine sarar (mesajında parametreler var): `pgHatasi()` cause zincirinde asıl
   PostgreSQL hatasını bulur; loglara parametre yazılmaz.
+
+### Faz 5 kararları (3 Aralık 2026)
+
+- Uçlar `uc()` sarmalayıcısıyla yazılır (`src/server/api-yardimci.ts`): CSRF (Origin) → oturum → servis → JSON; hata
+  §8 biçiminde. Oturum çerezi `next/headers` yerine `Request`'ten okunur: uçlar testte Next.js sunucusu olmadan çağrılır.
+- Cevap alanları `camelCase` (depo satırları tek yerde dönüştürülür), para metin, tarih ISO.
+- §8'e eklenenler: doğrulama ve şifre sıfırlama uçları (ilan/teklif doğrulanmış öğrenci istediği için API'den de
+  yapılabilmeli), `GET /api/islemler/{id}`, `POST /api/ben/sifre`, `DELETE /api/ben` (Play: uygulama içinden hesap
+  silme), `PUT/DELETE /api/kullanicilar/{id}/engel`, yönetim listeleri için `GET`.
+- `PATCH /api/ilanlar/{id}` gerçek kısmi güncelleme: gönderilmeyen alanlar korunur (`ilanKismenDuzenle`).
+- Teklif kabulü 201 + `Location: /api/islemler/{id}` (yeni alım-satım kaydı oluşur). §8'deki 200'den bilinçli sapma.
+- `POST /api/yukleme` istemci token'ı değil, dosyanın kendisini alır (Faz 3 kararı).
+- Postman koleksiyonu yerel demo verisiyle çalışır; `npm run api:postman` (newman) komut satırından koşar.
 
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 
