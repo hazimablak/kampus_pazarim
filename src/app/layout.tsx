@@ -110,7 +110,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Suspense>
           </div>
         </header>
-        {k && !k.ogrenciDogrulandi && <DogrulamaSeridi />}
+        {/* Hatırlatma öğrenciler için; yönetici paneli kullanan hesap ilan/teklif vermek zorunda değil */}
+        {k && !k.ogrenciDogrulandi && k.rol !== "admin" && <DogrulamaSeridi />}
 
         <main id="icerik" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
           {children}
