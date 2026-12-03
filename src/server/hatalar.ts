@@ -64,9 +64,23 @@ const FK_MESAJLARI: Record<string, string> = {
 };
 
 /** Bilinmeyen her şeyi UygulamaHatasi'na çevirir. Zaten UygulamaHatasi ise olduğu gibi döner. */
+/**
+ * Asıl PostgreSQL hatasını bulur. Drizzle sorgu hatalarını DrizzleQueryError içine sarar (cause = pg hatası);
+ * ham pg hatası da doğrudan gelebilir. SQLSTATE beş karakterlik koddur.
+ */
+export function pgHatasi(hata: unknown): PgHatasi | null {
+  let h: unknown = hata;
+  for (let i = 0; i < 5 && h && typeof h === "object"; i++) {
+    const kod = (h as PgHatasi).code;
+    if (typeof kod === "string" && /^[0-9A-Z]{5}$/.test(kod)) return h as PgHatasi;
+    h = (h as { cause?: unknown }).cause;
+  }
+  return null;
+}
+
 export function pgHatasiCevir(hata: unknown): UygulamaHatasi {
   if (hata instanceof UygulamaHatasi) return hata;
-  const h = (hata ?? {}) as PgHatasi;
+  const h = pgHatasi(hata) ?? ({} as PgHatasi);
   const kisit = h.constraint ?? "";
 
   switch (h.code) {
@@ -86,7 +100,8 @@ export function pgHatasiCevir(hata: unknown): UygulamaHatasi {
     case "P0002": // no_data_found
       return new UygulamaHatasi("BULUNAMADI", h.message ?? "Kayıt bulunamadı.");
     default:
-      console.error("Beklenmeyen hata:", hata);
+      // Sorgu parametreleri (e-posta, şifre özeti…) loga yazılmasın: yalnızca kod ve mesaj
+      console.error("Beklenmeyen hata:", h.code ?? (hata as Error)?.name, h.message ?? (hata as Error)?.message);
       return new UygulamaHatasi("SUNUCU", "Beklenmeyen bir hata oluştu. Lütfen tekrar dene.");
   }
 }
