@@ -67,12 +67,12 @@ export function IlanKarti({
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="rakam text-lg font-bold text-stone-900">{fiyat(ilan.fiyat)}</p>
-        <h3 className="line-clamp-2 text-sm leading-snug text-stone-800">
+        <h2 className="line-clamp-2 text-sm leading-snug text-stone-800">
           {/* Tüm kart tıklanabilir: bağlantının görünmez alanı kartı kaplar */}
           <Link href={`/ilan/${ilan.id}`} className="after:absolute after:inset-0 focus-visible:outline-none">
             {ilan.baslik}
           </Link>
-        </h3>
+        </h2>
         <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-xs text-stone-500">
           <span className="flex min-w-0 items-center gap-1">
             <MapPin className="size-3.5 shrink-0" aria-hidden />
