@@ -240,20 +240,23 @@ kampus-pazaryeri/
 ├─ CLAUDE.md                      ← Claude Code için kısa yönerge (bu belgeye işaret eder)
 ├─ README.md                      ← kurulum ve kullanım
 ├─ db/
-│  ├─ 01_schema.sql               ← v1 şeması. DONDURULDU, değiştirilmez (5 Kasım sunumu)
-│  ├─ 02_seed.sql                 ← demo verisi (v1)
-│  ├─ 03_demo_sorgular.sql        ← sunum demo sorguları (v1)
-│  ├─ migrations/                 ← drizzle-kit çıktısı (0000_baseline.sql, 0001_..., ...)
-│  └─ seed/
-│     ├─ referans.sql             ← üniversiteler, kategoriler, buluşma noktaları (canlıda da çalışır)
-│     └─ demo.sql                 ← demo kullanıcılar, ilanlar, teklifler (sadece yerel/demo)
+│  ├─ migrations/                 ← 0001_sema, 0002_engel_hesap_silme, 0003_eposta_dogrulama (uygulananlar değişmez)
+│  ├─ seed/
+│  │  ├─ referans.sql             ← üniversiteler, kategoriler, buluşma noktaları (canlıda da çalışır)
+│  │  └─ demo.sql                 ← demo kullanıcılar, ilanlar, teklifler (sadece yerel/demo)
+│  ├─ testler/                    ← veritabanı kural testleri (npm run db:test)
+│  └─ sunum/                      ← demo_sorgular.sql (pgAdmin), explain_demo.sql (npm run db:explain)
 ├─ docs/
-│  ├─ TASARIM_VE_KAPSAM.md, er-diyagrami.*   ← Aşama 1-2
-│  ├─ api/kampus-pazaryeri.postman_collection.json
+│  ├─ asama-1-2/Proje_Raporu_1.pdf ← 5 Kasım teslimi (arşiv)
+│  ├─ veritabani-tasarimi.md, er-diyagrami.{mmd,png}
+│  ├─ api/                        ← REST belgesi + Postman koleksiyonu
+│  ├─ orm-gecisi.md, performans.md
+│  ├─ ekranlar/                   ← README ekran görüntüleri
 │  └─ SUNUM.md                    ← final sunum senaryosu
 ├─ scripts/
-│  ├─ db-reset.mjs                ← yerel: migration + referans + demo
-│  └─ admin-olustur.mjs           ← canlıda ilk admin hesabı
+│  ├─ db.mjs                      ← migrate, seed, reset, test, yonetici (tek giriş noktası)
+│  ├─ er-diyagrami.mjs, explain.mjs  ← belge ve ölçüm betikleri
+│  └─ pg.mjs                      ← yerel PostgreSQL kümesi (npm run pg:baslat)
 ├─ src/
 │  ├─ middleware.ts
 │  ├─ app/
@@ -302,7 +305,7 @@ export type Aktor = { id: number; rol: "ogrenci" | "admin"; universiteId: number
 
 ### 6.1 Şema v1 (mevcut, dondurulmuş)
 
-`db/01_schema.sql` dosyası **5 Kasım sunumunda gösterilen şemadır ve değiştirilmez.** Tüm değişiklikler yeni migration dosyalarıyla yapılır. Tasarım gerekçeleri ve 3NF açıklaması: `docs/TASARIM_VE_KAPSAM.md`.
+`db/migrations/0001_sema.sql` **5 Kasım raporunda anlatılan şemadır ve uygulandığı için değiştirilmez.** Tüm değişiklikler yeni migration dosyalarıyla yapılır. Tasarım gerekçeleri ve 3NF açıklaması: `docs/asama-1-2/Proje_Raporu_1.pdf` §5, güncel hâli `docs/veritabani-tasarimi.md`.
 
 | Tablo | Görev |
 |---|---|
@@ -751,15 +754,13 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - Lighthouse (yerel production build, mobil): erişilebilirlik 98-100, en iyi uygulamalar 100, SEO 91-100,
   performans 81-88 (bulut makinesinde yavaşlatılmış CPU ile; canlıda ayrıca ölçülecek). Logo bağlantısının
   erişilebilir adı ve ilan kartı başlık sırası düzeltildi.
-- `docs/veritabani-tasarimi.md`: 17 tablo, 3NF "yazılmayan bilgi" tablosu, veritabanı kuralları. Aşama 1-2 belgesi
-  (`TASARIM_VE_KAPSAM.md`) depoda yok; teslim edilen hâli Hazım'da.
+- `docs/veritabani-tasarimi.md`: 17 tablo, 3NF "yazılmayan bilgi" tablosu, veritabanı kuralları. Aşama 1-2 teslimi
+  (5 Kasım raporu, PDF) `docs/asama-1-2/` altında arşivlendi; raporun anlattığı şema `db/migrations/0001_sema.sql`.
 
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 
-- [ ] `docs/TASARIM_VE_KAPSAM.md` bölüm 4'teki akışla prova (15 dk).
-- [ ] Sunum bilgisayarında `npm run db:reset` + `psql -f db/03_demo_sorgular.sql` çalışıyor.
-- [ ] Etiketler: `git tag asama-2-veritabani 94ff6e0` ve `git tag asama-3-ham-sql 97b4c86`.
-- [ ] **Sunumdan önce `db/01_schema.sql` ve `docs/` değiştirilmez.**
+✅ 5 Kasım 2026'da sunuldu; teslim edilen rapor `docs/asama-1-2/Proje_Raporu_1.pdf`. `asama-3-ham-sql` etiketi
+3 Aralık'ta oluşturuldu (ORM geçişinden hemen önceki `main`).
 
 ### Faz 1 — Altyapı ve test temeli
 
@@ -795,7 +796,7 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 4. `hiz-siniri.ts` + giriş/kayıt/teklif/ilan/şikâyet sınırları.
 5. Güvenlik başlıkları (9.3).
 6. Görüntülenme tekilleştirme (`ziyaretci_id` çerezi + 30 dk kuralı).
-7. ER diyagramını v2 ile güncelle (v1'i sakla). `docs/TASARIM_VE_KAPSAM.md`'ye "Şema v2" bölümü ekle (yeni tabloların 3NF gerekçesi).
+7. ER diyagramını v2 ile güncelle (v1'i sakla). `docs/veritabani-tasarimi.md`'ye "Şema v2" bölümü ekle (yeni tabloların 3NF gerekçesi).
 8. Testler: oturum iptali, hız sınırı (6. deneme 429), güvenlik başlıkları mevcut.
 
 **Bitti sayılır:** 9.1'deki her satırın kanıtı test veya demo ile gösterilebiliyor.
@@ -838,13 +839,13 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 
 | Aşama · Kriter | Puan | Nerede | Nasıl gösterilir |
 |---|:-:|---|---|
-| **1** Konu netliği ve özgünlüğü | 2 | `docs/TASARIM_VE_KAPSAM.md` §1.1-1.2, bu belge §1 | Rakip tablosu |
-| **1** Kapsam gerçekçi ve ölçülebilir | 2 | `TASARIM_VE_KAPSAM.md` §1.4, bu belge §7 | Numaralı özellik listesi |
+| **1** Konu netliği ve özgünlüğü | 2 | `docs/asama-1-2/Proje_Raporu_1.pdf` §2-3, bu belge §1 | Rakip tablosu |
+| **1** Kapsam gerçekçi ve ölçülebilir | 2 | `docs/asama-1-2/Proje_Raporu_1.pdf` §4, bu belge §7 | Numaralı özellik listesi |
 | **1** Yazılı bildirim zamanında | 1 | `docs/` | — |
 | **2** ER doğruluğu | 5 | `docs/er-diyagrami.png` (veritabanından üretilir: `npm run docs:er:png`) | Kaz ayağı kardinalite |
-| **2** Normalizasyon (3NF) | 4 | `docs/veritabani-tasarimi.md` (+ Aşama 2 teslimi `TASARIM_VE_KAPSAM.md` §2.4) | "Yazılmayan bilgi" tablosu |
+| **2** Normalizasyon (3NF) | 4 | `docs/veritabani-tasarimi.md` (+ Aşama 2 teslimi `docs/asama-1-2/Proje_Raporu_1.pdf` §5.5) | "Yazılmayan bilgi" tablosu |
 | **2** Şema PostgreSQL'de çalışır | 4 | `db/migrations/*.sql`, `db/testler/*.sql` | Canlı `\dt`, `\d teklif`, kural ihlali demoları (`db/sunum/demo_sorgular.sql`) |
-| **2** Tasarım gerekçeleri | 2 | `TASARIM_VE_KAPSAM.md` §2.5 | |
+| **2** Tasarım gerekçeleri | 2 | `docs/asama-1-2/Proje_Raporu_1.pdf` §5.7, `docs/veritabani-tasarimi.md` | |
 | **3** Tüm ana varlıklar için CRUD | 8 | İlan, teklif, favori, değerlendirme, kategori, üniversite, buluşma noktası, şikâyet | Arayüz demosu |
 | **3** Güvenli DB entegrasyonu (parametreli) | 5 | `asama-3-ham-sql` etiketi: `src/lib/veri/*`; sonrası Drizzle | Kod + SQLi denemesi |
 | **3** Route/form düzeni, hata yönetimi | 4 | `app/actions`, `AksiyonFormu`, `UygulamaHatasi` | Hatalı form → Türkçe mesaj, değerler korunur |
@@ -860,7 +861,7 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 | **6** Canlı ortam, HTTPS | 6 | Vercel + Neon | Telefondan canlı adres |
 | **6** Sunum netliği, demo akıcılığı | 6 | `docs/SUNUM.md` (hazırlık listesi, akış, soru-cevap, yedek plan) | Prova edilmiş senaryo |
 | **6** README, commit geçmişi, klasör yapısı | 4 | README, etiketler, anlamlı commit'ler | `git log --oneline` |
-| **6** Soru-cevapta savunma | 4 | `TASARIM_VE_KAPSAM.md` §5 + bu belge §5 | |
+| **6** Soru-cevapta savunma | 4 | `docs/SUNUM.md` soru-cevap + bu belge §5 | |
 
 ### 13.2 Ortak asgari şartlar
 
@@ -885,7 +886,7 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 | Kategori ve fiyat aralığına göre arama/filtreleme | §7.3 |
 | Favorilere ekleme | §7.4 |
 | Teklif/pazarlık | §7.5 |
-| Kabulde "satıldı", diğer teklifler kapanır | §7.5-7.6. Kabulde diğer teklifler kapanır ve ilan listeden düşer (rezerve); teslimde satıldı. Gerekçe: `TASARIM_VE_KAPSAM.md` §2.5 madde 1 |
+| Kabulde "satıldı", diğer teklifler kapanır | §7.5-7.6. Kabulde diğer teklifler kapanır ve ilan listeden düşer (rezerve); teslimde satıldı. Gerekçe: `docs/asama-1-2/Proje_Raporu_1.pdf` §5.7, `docs/veritabani-tasarimi.md` madde 1 |
 | Karşılıklı değerlendirme | §7.7 |
 | Üniversiteye göre filtreleme | §7.3 |
 | Görüntülenme takibi | §6.2 tekilleştirme, §7.10 |
@@ -985,7 +986,7 @@ Gerçek kullanıcıya açılmadan **önce zorunlu** olanlar:
 
 - Bu belgeyi oku; **fazları sırayla** uygula; bir fazı bitirmeden sonrakine geçme.
 - Belgeyle çelişen veya belgede olmayan bir karar gerekiyorsa **dur ve sor**; tahmin etme.
-- `db/01_schema.sql`, `db/02_seed.sql`, `db/03_demo_sorgular.sql` ve `docs/er-diyagrami-v1.*` dosyalarını **değiştirme** (sunum arşivi).
+- Uygulanmış migration'ları ve `docs/asama-1-2/` arşivini **değiştirme**.
 - Mevcut çalışan davranışı bozmadan ilerle: önce test, sonra değişiklik.
 - Her faz sonunda: yapılanların özeti, çalıştırılan komutlar ve sonuçları, açık kalan konular.
 - Gizli bilgileri (`.env.local`, token'lar) asla commit'leme veya ekrana yazdırma.
@@ -1008,7 +1009,7 @@ Gerçek kullanıcıya açılmadan **önce zorunlu** olanlar:
 | 10:30 | API ve test | Postman koşusu yeşil; `npm test` çıktısı; eşzamanlı kabul testi |
 | 12:00 | Mühendislik | ORM geçişi önce/sonra (`asama-3-ham-sql` ↔ şimdiki depo), commit geçmişi, CI |
 | 13:00 | Yol haritası | v1.1 lansman planı, ilk kampüs |
-| 13:30 | Soru-cevap | `TASARIM_VE_KAPSAM.md` §5 hazırlığı |
+| 13:30 | Soru-cevap | `docs/SUNUM.md` soru-cevap hazırlığı |
 
 ---
 
@@ -1044,7 +1045,7 @@ Gerçek kullanıcıya açılmadan **önce zorunlu** olanlar:
 
 ### 17.3 Kaynak belgeler
 
-- `docs/TASARIM_VE_KAPSAM.md` — Aşama 1-2 kapsam, 3NF, tasarım kararları, hoca soruları
-- `db/01_schema.sql` — v1 şema (kısıtlar, trigger'lar, fonksiyonlar)
+- `docs/asama-1-2/Proje_Raporu_1.pdf` — Aşama 1-2 teslimi (5 Kasım): kapsam, ER, 3NF, tasarım kararları, örnek sorgular
+- `docs/veritabani-tasarimi.md` — güncel şema (17 tablo), 3NF, veritabanı kuralları
 - Hocanın şartnamesi: "Dönem Projesi Önerileri ve Değerlendirme Rubriği", Proje 15
 - Rakipler: unipazar.com, unipazari.com, kampusx.app, kampusraf.com

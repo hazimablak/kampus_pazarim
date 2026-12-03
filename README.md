@@ -36,6 +36,7 @@ Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 · Siirt Üniversitesi
 |---|---|
 | [`PROJE_PLANI.md`](PROJE_PLANI.md) | Kapsam, mimari, veritabanı, güvenlik, faz kararları, rubrik eşlemesi |
 | [`docs/veritabani-tasarimi.md`](docs/veritabani-tasarimi.md) · [`docs/er-diyagrami.png`](docs/er-diyagrami.png) | 17 tablo, 3NF, veritabanı kuralları; ER diyagramı veritabanından üretilir (`npm run docs:er:png`) |
+| [`docs/asama-1-2/`](docs/asama-1-2/README.md) | 5 Kasım teslimi (Aşama 1-2 raporu, PDF) ve o günden bu yana değişenler |
 | [`docs/api/`](docs/api/README.md) | REST uçları, hata biçimi, Postman koleksiyonu (54 istek, 103 kontrol) |
 | [`docs/orm-gecisi.md`](docs/orm-gecisi.md) | Ham SQL → Drizzle geçişi; `asama-3-ham-sql` ↔ `asama-5-api-orm` |
 | [`docs/performans.md`](docs/performans.md) | Transaction, kilit ve index'ler; 50.000 ilanla `EXPLAIN ANALYZE` ölçümü |
