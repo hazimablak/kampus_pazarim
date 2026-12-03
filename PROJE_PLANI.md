@@ -926,13 +926,13 @@ Gerçek kullanıcıya açılmadan **önce zorunlu** olanlar:
 
 | Özellik | Kaynak | Not |
 |---|---|---|
-| E-posta doğrulama (6 haneli kod) | Ünipazarı | Resend veya benzeri; `kullanici.eposta_dogrulama_tarihi`. Doğrulanmamış kullanıcı ilan/teklif veremez |
+| ✅ E-posta doğrulama (6 haneli kod) | Ünipazarı | Resend veya benzeri; `kullanici.eposta_dogrulama_tarihi`. Doğrulanmamış kullanıcı ilan/teklif veremez |
 | Şifre sıfırlama | — | Tek kullanımlık, 30 dk geçerli token (hash'i tutulur) |
 | KVKK aydınlatma metni, kullanım koşulları, çerez bilgisi | Ünipazarı | Hukuki metinler için uzman görüşü |
 | Hesap silme | Ünipazarı | Kişisel veri anonimleştirilir; işlem/değerlendirme geçmişi "Silinmiş kullanıcı" olarak kalır |
 | İşlem içi mesajlaşma | Tüm rakipler | **Sadece kabul edilmiş işlemin iki tarafı arasında** (gecikme, yer değişikliği). Genel DM yok; taciz yüzeyini küçültür |
 | Kullanıcı engelleme | Ünipazarı | Engellenen kullanıcı teklif veremez, ilanları gizlenir |
-| Özel alan adı | — | |
+| Özel alan adı | — | ✅ `bedesten.marifetlabs.com` (3 Aralık 2026) |
 | Hata izleme ve basit analitik | — | Sentry, Vercel Analytics |
 
 **Pazarlama (kod değil):** tek kampüste başla (Siirt). Öğrenci kulüpleri ve WhatsApp grup yöneticileriyle anlaş. İlk 500 kullanıcıyı elle topla. Kampüs elçisi programı.
@@ -942,6 +942,8 @@ Gerçek kullanıcıya açılmadan **önce zorunlu** olanlar:
 | Özellik | Kaynak |
 |---|---|
 | **İlan türü: satış / takas / bağış ("Askıda Eşya")** — bağış ilanında fiyat 0, teklif yerine "istiyorum" talebi | Senin analizin, UniPazar "İyilik Pazarı", KampüsRaf |
+| **Askıda: ihtiyaç sahibine ücretsiz** — bağışçı "askıya" koyar; talep edenlerden birini kimliğini göstermeden seçer, öncelik ihtiyaç beyanına göre (Hazım, 3 Aralık 2026) | Hazım |
+| **Kampüs iş ve staj ilanları** — yarı zamanlı iş, özel ders, proje yardımı; ayrı ilan türü, "teklif" yerine "başvuru" akışı; işveren doğrulaması gerekir (Hazım, 3 Aralık 2026) | Hazım |
 | **Kayıtlı arama ve ilan alarmı** — "MAT101 kitabı gelince haber ver" | Ünipazarı, benim önerim |
 | **Ders koduna göre kitap eşleştirme** — ilanlara ders kodu etiketi; "bu dönem aldığım dersler" | Benim önerim |
 | **Dönem sonu "yurt boşaltma" modu** — Haziran'da toplu ilan, öne çıkan vitrin | Benim önerim |

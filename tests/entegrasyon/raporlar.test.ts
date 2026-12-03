@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { havuzuKapat, ilkSatir } from "@/server/db";
-import { universiteOzetleri, tumBulusmaNoktalari } from "@/server/depolar/katalog";
+import { acilisSayilari, universiteOzetleri, tumBulusmaNoktalari } from "@/server/depolar/katalog";
 import { goruntulenmeYaz } from "@/server/depolar/ilan";
 import { adminOzeti, sikayetler, universiteIstatistikleri } from "@/server/depolar/sikayet";
 import { hakkindakiYorumlar } from "@/server/depolar/teklif";
@@ -68,6 +68,15 @@ describe("raporlar", () => {
     await goruntulenmeYaz(id, null, ziyaretci);
     await goruntulenmeYaz(id, null, ziyaretci);
     expect(await goruntulenme(id)).toBe(2);
+  });
+
+  it("açılış şeridi: yeni öğrenci ve yeni ilan sayıya hemen yansır", async () => {
+    const once = await acilisSayilari();
+    const satici = await yeniKullanici();
+    await ilanOlustur(satici.aktor, await ilanGirdisi());
+    const sonra = await acilisSayilari();
+    expect(sonra.ogrenci).toBe(once.ogrenci + 1);
+    expect(sonra.ilan).toBe(once.ilan + 1);
   });
 
   it("kapalı şikâyet listesi de sorgulanabilir", async () => {

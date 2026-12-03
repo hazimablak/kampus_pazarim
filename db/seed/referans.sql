@@ -50,7 +50,8 @@ SELECT alt.ad, ust.id
   JOIN kategori ust ON ust.ad = alt.ust_ad AND ust.ust_kategori_id IS NULL
 ON CONFLICT (COALESCE(ust_kategori_id, 0), lower(ad)) DO NOTHING;
 
--- Her kampüste kalabalık, herkesin bildiği teslim noktaları
+-- Her kampüste kalabalık, herkesin bildiği teslim noktaları. Siirt'in noktaları öğrencilerden alındı (3 Aralık 2026);
+-- diğer kampüsler için genel isimler, yönetici panelinden gerçek adlarla değiştirilir.
 INSERT INTO bulusma_noktasi (universite_id, ad, aciklama)
 SELECT u.id, n.ad, n.aciklama
   FROM universite u
@@ -59,4 +60,28 @@ SELECT u.id, n.ad, n.aciklama
         ('Merkez Yemekhane önü',    'Yemekhane girişindeki oturma alanı'),
         ('Rektörlük binası önü',    'Rektörlük ana girişi, güvenlik kulübesinin yanı')
        ) AS n(ad, aciklama)
+ WHERE u.eposta_alan_adi <> 'siirt.edu.tr'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO bulusma_noktasi (universite_id, ad, aciklama)
+SELECT u.id, n.ad, n.aciklama
+  FROM universite u
+ CROSS JOIN (VALUES
+        ('İhsan Süreyya Sırma Kütüphanesi önü', 'Kütüphane ana girişi'),
+        ('Lavia Kafe', NULL),
+        ('Mühendislik Fakültesi önü (A-B-C blok)', NULL),
+        ('Eğitim Fakültesi önü', NULL),
+        ('Fen-Edebiyat Fakültesi önü', NULL),
+        ('BESYO önü', NULL),
+        ('Ziraat Fakültesi önü', NULL),
+        ('İlahiyat Fakültesi önü', NULL),
+        ('Rektörlük binası önü (A-B-C blok)', NULL),
+        ('Üniversite camii avlusu', NULL),
+        ('Üniversite giriş kapısı', NULL),
+        ('Üniversite dolmuş durağı', NULL),
+        ('Sağlık ocağı binası önü', NULL),
+        ('Şok Market önü', NULL),
+        ('SİÜ Genç Ofis', NULL)
+       ) AS n(ad, aciklama)
+ WHERE u.eposta_alan_adi = 'siirt.edu.tr'
 ON CONFLICT DO NOTHING;
