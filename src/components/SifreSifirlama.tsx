@@ -5,6 +5,7 @@ import { sifreKoduAksiyon, sifreSifirlaAksiyon } from "@/app/actions/dogrulama";
 import type { AksiyonSonucu } from "@/app/actions/sonuc";
 import { AksiyonFormu, Alan, GonderButonu } from "@/components/AksiyonFormu";
 import { girdiSinifi } from "@/components/stiller";
+import { KodGirdisi } from "@/components/KodGirdisi";
 
 /** İki adım: e-posta → kod + yeni şifre. Adres ekranda tutulur, adres çubuğuna yazılmaz. */
 export function SifreSifirlama() {
@@ -35,14 +36,7 @@ export function SifreSifirlama() {
       <AksiyonFormu action={sifreSifirlaAksiyon} className="space-y-4">
         <input type="hidden" name="eposta" value={eposta} />
         <Alan ad="kod" etiket="6 haneli kod">
-          <input
-            id="kod"
-            name="kod"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={7}
-            className={`${girdiSinifi} rakam text-center text-xl tracking-[0.4em]`}
-          />
+          <KodGirdisi id="kod" ortala />
         </Alan>
         <Alan ad="yeniSifre" etiket="Yeni şifre" ipucu="En az 8 karakter; en az bir harf ve bir rakam.">
           <input id="yeniSifre" name="yeniSifre" type="password" autoComplete="new-password" className={girdiSinifi} />
