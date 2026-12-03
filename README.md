@@ -2,11 +2,57 @@
 
 Üniversite öğrencileri için ikinci el pazaryeri. Öğrenciler ilan verir ve teklifle pazarlık yapar. Satıcı bir teklifi kabul edince diğer teklifler otomatik reddedilir, ilan rezerve olur ve taraflar kampüsteki bir buluşma noktasında teslimleşir. Teslimden sonra iki taraf birbirini puanlar.
 
-Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 · Siirt Üniversitesi
+Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 · Siirt Üniversitesi · [Marifet Labs](https://github.com/hazimablak)
 
-**Teknoloji:** Next.js 15.5 · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 18 · Vitest · GitHub Actions · Vercel + Neon
+**Canlı:** https://kampus-pazarim.vercel.app (HTTPS · Vercel + Neon PostgreSQL 18, Frankfurt)
 
-> Ayrıntılı plan, mimari ve kabul ölçütleri: [`PROJE_PLANI.md`](PROJE_PLANI.md)
+**Teknoloji:** Next.js 15.5 · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 18 · Drizzle ORM · Vitest · GitHub Actions · Vercel Blob · Resend
+
+| | |
+|---|---|
+| ![Ana sayfa](docs/ekranlar/1-ana-sayfa.png) | ![İlan ve teklif](docs/ekranlar/2-ilan-detay.png) |
+| Ana sayfa: arama, kampüs ve kategori filtresi, popüler ilanlar | İlan: galeri, teklif kutusu, satıcının puanı ve doğrulama rozeti |
+| ![Teklifler](docs/ekranlar/3-teklifler.png) | ![Buluşma](docs/ekranlar/4-bulusma.png) |
+| Gelen ve verilen teklifler | Kabulden sonra buluşma bilgisi, teslim ve iptal |
+| ![Yönetim](docs/ekranlar/5-yonetim.png) | ![Trendler](docs/ekranlar/6-trendler.png) |
+| Yönetim paneli: özet, şikâyet kuyruğu, kampüs istatistikleri | Trendler: en çok ilgi gören ilanlar ve kategoriler |
+
+<p align="center">
+  <img src="docs/ekranlar/7-mobil-ana.png" width="240" alt="Mobil ana sayfa">
+  <img src="docs/ekranlar/8-mobil-ilan.png" width="240" alt="Mobil ilan sayfası">
+</p>
+
+## Öne çıkanlar
+
+- **Güven:** kayıt herhangi bir e-postayla; okul adresi ayrıca kodla doğrulanır ve ilanda "Doğrulanmış öğrenci" rozeti görünür. Şifreler bcrypt ile özetlenir; veritabanı CHECK kısıtı düz şifreyi kabul etmez.
+- **İş kuralları veritabanında:** ilan/teklif/işlem durum makinesi trigger'larla korunur. Teklif kabulü `teklif_kabul_et()` fonksiyonunda `FOR UPDATE` kilidiyle yapılır: aynı ilanda iki teklif aynı anda kabul edilemez.
+- **Katmanlı mimari:** sayfa → server action / REST ucu → servis (yetki + kural) → depo (Drizzle) → PostgreSQL. Web formu ile API aynı servisi kullanır; ESLint katman kurallarını zorlar.
+- **Güvenlik:** parametreli sorgular, XSS'e karşı React kaçışı ve CSP, CSRF için Origin kontrolü, giriş/kayıt/teklif hız sınırı, oturum token'ının yalnızca SHA-256 özeti saklanır.
+- **Ekstra:** tekilleştirilmiş görüntülenme sayımı, en çok ilgi gören ilanlar ve üniversite bazında trend kategoriler.
+
+## Belgeler
+
+| Belge | İçerik |
+|---|---|
+| [`PROJE_PLANI.md`](PROJE_PLANI.md) | Kapsam, mimari, veritabanı, güvenlik, faz kararları, rubrik eşlemesi |
+| [`docs/veritabani-tasarimi.md`](docs/veritabani-tasarimi.md) · [`docs/er-diyagrami.png`](docs/er-diyagrami.png) | 17 tablo, 3NF, veritabanı kuralları; ER diyagramı veritabanından üretilir (`npm run docs:er:png`) |
+| [`docs/api/`](docs/api/README.md) | REST uçları, hata biçimi, Postman koleksiyonu (54 istek, 103 kontrol) |
+| [`docs/orm-gecisi.md`](docs/orm-gecisi.md) | Ham SQL → Drizzle geçişi; `asama-3-ham-sql` ↔ `asama-5-api-orm` |
+| [`docs/performans.md`](docs/performans.md) | Transaction, kilit ve index'ler; 50.000 ilanla `EXPLAIN ANALYZE` ölçümü |
+| [`docs/SUNUM.md`](docs/SUNUM.md) | Final sunum akışı ve demo hazırlığı |
+| [`db/sunum/demo_sorgular.sql`](db/sunum/demo_sorgular.sql) | pgAdmin'de gösterilecek JOIN, GROUP BY ve kural ihlali sorguları |
+
+## Testler
+
+| Katman | Nerede | Ne kontrol eder |
+|---|---|---|
+| Veritabanı kuralları | `db/testler/*.sql` → `npm run db:test` | Her CHECK, trigger ve unique kısıtı kırılmaya çalışılır |
+| Birim | `tests/birim` | Doğrulama şemaları, hata çevirisi, para biçimi |
+| Entegrasyon | `tests/entegrasyon` | Servisler gerçek test veritabanıyla: yetki, iş kuralı, eşzamanlı kabul, şema ↔ veritabanı eşliği |
+| API | `tests/api` | REST uçları gerçek `Request` ile: 200/201/204 ve 400/401/403/404/409 |
+| Postman | `docs/api` → `npm run api:postman` | Uçtan uca senaryo, 103 kontrol |
+
+`npm test` toplam 154 testi çalıştırır. CI (GitHub Actions) her PR'da format, lint, tip, veritabanı kuralları, testler ve build adımlarını PostgreSQL 18 ile koşturur.
 
 ## Kurulum (Windows)
 
@@ -30,7 +76,10 @@ Demo kullanıcılarının şifresi: `Demo1234`.
 | `npm run dev` | Geliştirme sunucusu |
 | `npm run build` / `npm start` | Production derleme ve çalıştırma |
 | `npm run lint` / `npm run typecheck` / `npm run format` | Kod kalitesi |
-| `npm test` | Birim ve entegrasyon testleri (ayrı test veritabanında) |
+| `npm test` | Birim, entegrasyon ve API testleri (ayrı test veritabanında) |
+| `npm run api:postman` | Postman koleksiyonunu komut satırından çalıştırır (yerel sunucu açıkken) |
+| `npm run db:explain` | 50.000 ilanla index ölçümü (yerel, iz bırakmaz) |
+| `npm run docs:er:png` | ER diyagramını veritabanından üretir |
 | `npm run db:migrate` | Uygulanmamış migration'ları uygular |
 | `npm run db:seed:referans` / `db:seed:demo` | Seed verisi |
 | `npm run db:reset` | Yerel veritabanını sıfırdan kurar (yalnızca localhost) |

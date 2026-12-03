@@ -83,6 +83,7 @@ Depo: `Desktop\Software\kampus_pazarim` (git, `main` dalı)
 | Kimlik, pazaryeri, doğrulama, deployment | ✅ Bitti (Faz 2–3b) | Vercel + Neon 18 + Blob + Resend canlıda |
 | ORM geçişi (Drizzle) | ✅ Bitti (Faz 4, 3 Aralık 2026) | `docs/orm-gecisi.md`; `asama-3-ham-sql` etiketi ham SQL hâlini saklar |
 | REST API, Postman, API testleri | ✅ Bitti (Faz 5, 3 Aralık 2026) | 53 uç dosyası, `docs/api/` (54 istek / 103 kontrol), `tests/api/` |
+| Yayın kalitesi, belgeler, sunum | ✅ Bitti (Faz 6, 3 Aralık 2026) | `docs/SUNUM.md`, `docs/performans.md`, `docs/veritabani-tasarimi.md`, ER v2; `v1.0` etiketi sunumdan önce |
 
 ### 2.1 Eski koddaki teknik borçlar (yeni kodda baştan doğru yapılacak)
 
@@ -671,7 +672,7 @@ Her faz ayrı bir git dalında (`faz-1-altyapi` …) yapılır. Faz bitince CI y
 > | 3b | E-posta + öğrenci doğrulaması, şifre sıfırlama, yönetici atama iş akışı | Aşama 4 | ✅ |
 > | 4 | ORM geçişi: depolar → Drizzle (4 commit; servisler ve sayfalar değişmedi) | Aşama 5 | ✅ |
 > | 5 | REST API tamamlama, Postman koleksiyonu, API testleri | Aşama 5 | ✅ |
-> | 6 | Yayın (Vercel + Neon 18 + Blob), PWA → Google Play, final sunum | Aşama 6 | |
+> | 6 | Yayın (Vercel + Neon 18 + Blob), PWA → Google Play, final sunum | Aşama 6 | ✅ (Play: v1.1) |
 
 | Etiket | Ne zaman | Rubrik karşılığı |
 |---|---|---|
@@ -738,6 +739,20 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - Teklif kabulü 201 + `Location: /api/islemler/{id}` (yeni alım-satım kaydı oluşur). §8'deki 200'den bilinçli sapma.
 - `POST /api/yukleme` istemci token'ı değil, dosyanın kendisini alır (Faz 3 kararı).
 - Postman koleksiyonu yerel demo verisiyle çalışır; `npm run api:postman` (newman) komut satırından koşar.
+
+### Faz 6 kararları (3 Aralık 2026)
+
+- Yükleniyor iskeletleri (`loading.tsx`: ana sayfa — `(ana)` grubunda ki diğer sayfaları sarmasın —, hesabım, bildirimler, trendler) ve kök düzen çökse bile görünen
+  `global-error.tsx`. **404 dönebilen sayfalarda (ilan, profil, yönetim) `loading.tsx` yok:** yükleniyor sınırı akışı
+  başlatınca HTTP durumu 200 olarak gönderilir ve sonradan `notFound()` gerçek 404 üretemez (e2e testi yakaladı).
+- ER diyagramı elle çizilmez: `scripts/er-diyagrami.mjs` veritabanından Mermaid üretir, `npm run docs:er:png` PNG'ye çevirir.
+- Index ölçümü `db/sunum/explain_demo.sql`: transaction içinde 50.000 ilan, `EXPLAIN ANALYZE`, `ROLLBACK`
+  (`npm run db:explain`, yalnızca yerel). Sonuçlar `docs/performans.md`.
+- Lighthouse (yerel production build, mobil): erişilebilirlik 98-100, en iyi uygulamalar 100, SEO 91-100,
+  performans 81-88 (bulut makinesinde yavaşlatılmış CPU ile; canlıda ayrıca ölçülecek). Logo bağlantısının
+  erişilebilir adı ve ilan kartı başlık sırası düzeltildi.
+- `docs/veritabani-tasarimi.md`: 17 tablo, 3NF "yazılmayan bilgi" tablosu, veritabanı kuralları. Aşama 1-2 belgesi
+  (`TASARIM_VE_KAPSAM.md`) depoda yok; teslim edilen hâli Hazım'da.
 
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 
@@ -826,9 +841,9 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 | **1** Konu netliği ve özgünlüğü | 2 | `docs/TASARIM_VE_KAPSAM.md` §1.1-1.2, bu belge §1 | Rakip tablosu |
 | **1** Kapsam gerçekçi ve ölçülebilir | 2 | `TASARIM_VE_KAPSAM.md` §1.4, bu belge §7 | Numaralı özellik listesi |
 | **1** Yazılı bildirim zamanında | 1 | `docs/` | — |
-| **2** ER doğruluğu | 5 | `docs/er-diyagrami.png` | Kaz ayağı kardinalite |
-| **2** Normalizasyon (3NF) | 4 | `TASARIM_VE_KAPSAM.md` §2.4 | "Yazılmayan bilgi" tablosu |
-| **2** Şema PostgreSQL'de çalışır | 4 | `db/01_schema.sql` | Canlı `\dt`, `\d teklif`, kural ihlali demoları |
+| **2** ER doğruluğu | 5 | `docs/er-diyagrami.png` (veritabanından üretilir: `npm run docs:er:png`) | Kaz ayağı kardinalite |
+| **2** Normalizasyon (3NF) | 4 | `docs/veritabani-tasarimi.md` (+ Aşama 2 teslimi `TASARIM_VE_KAPSAM.md` §2.4) | "Yazılmayan bilgi" tablosu |
+| **2** Şema PostgreSQL'de çalışır | 4 | `db/migrations/*.sql`, `db/testler/*.sql` | Canlı `\dt`, `\d teklif`, kural ihlali demoları (`db/sunum/demo_sorgular.sql`) |
 | **2** Tasarım gerekçeleri | 2 | `TASARIM_VE_KAPSAM.md` §2.5 | |
 | **3** Tüm ana varlıklar için CRUD | 8 | İlan, teklif, favori, değerlendirme, kategori, üniversite, buluşma noktası, şikâyet | Arayüz demosu |
 | **3** Güvenli DB entegrasyonu (parametreli) | 5 | `asama-3-ham-sql` etiketi: `src/lib/veri/*`; sonrası Drizzle | Kod + SQLi denemesi |
@@ -840,10 +855,10 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 | **4** SQLi ve XSS önlemleri | 4 | §9.1 | Canlı deneme |
 | **5** REST uçları doğru metot/durum kodu | 8 | §8 | Postman koşusu |
 | **5** Ham SQL → ORM geçişi | 6 | Faz 2 commit'i, `asama-3-ham-sql` ↔ `asama-5-api-orm` farkı | `git diff` özeti, önce/sonra kod |
-| **5** Transaction ve index | 3 | `teklif_kabul_et` (FOR UPDATE), `db.transaction` (ilan+görsel), kısmi index'ler | Eşzamanlı kabul testi; `EXPLAIN` |
+| **5** Transaction ve index | 3 | `teklif_kabul_et` (FOR UPDATE), `transaction()` (ilan+görsel), kısmi index'ler; `docs/performans.md` | Eşzamanlı kabul testi; `npm run db:explain` |
 | **5** Postman veya otomatik test | 3 | Postman koleksiyonu **ve** Vitest API testleri | İkisi de |
 | **6** Canlı ortam, HTTPS | 6 | Vercel + Neon | Telefondan canlı adres |
-| **6** Sunum netliği, demo akıcılığı | 6 | `docs/SUNUM.md` | Prova edilmiş senaryo |
+| **6** Sunum netliği, demo akıcılığı | 6 | `docs/SUNUM.md` (hazırlık listesi, akış, soru-cevap, yedek plan) | Prova edilmiş senaryo |
 | **6** README, commit geçmişi, klasör yapısı | 4 | README, etiketler, anlamlı commit'ler | `git log --oneline` |
 | **6** Soru-cevapta savunma | 4 | `TASARIM_VE_KAPSAM.md` §5 + bu belge §5 | |
 
