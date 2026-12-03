@@ -207,3 +207,15 @@ export async function genelSayilar(): Promise<GenelSayilar> {
   ]);
   return { universite, aktif_ilan, kullanici };
 }
+
+/** Açılış şeridi: katılan öğrenci hesapları (yönetici hariç) ve satıştaki ilanlar */
+export async function acilisSayilari(): Promise<{ ogrenci: number; ilan: number }> {
+  const [ogrenci, ilan] = await Promise.all([
+    vt().$count(
+      t.kullanici,
+      and(eq(t.kullanici.rol, "ogrenci"), eq(t.kullanici.aktifMi, true), isNull(t.kullanici.silinmeTarihi)),
+    ),
+    vt().$count(t.ilan, eq(t.ilan.durum, "aktif")),
+  ]);
+  return { ogrenci, ilan };
+}

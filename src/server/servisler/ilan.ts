@@ -1,7 +1,14 @@
 import "server-only";
 import { transaction, type Istemci } from "@/server/db";
 import { adminGerekli, aktorGerekli, type Aktor, type GirisliAktor } from "@/server/auth/yetki";
-import { kategori, kategoriler, universiteler, type Kategori, type Universite } from "@/server/depolar/katalog";
+import {
+  acilisSayilari,
+  kategori,
+  kategoriler,
+  universiteler,
+  type Kategori,
+  type Universite,
+} from "@/server/depolar/katalog";
 import * as depo from "@/server/depolar/ilan";
 import { bildirimleriEkle } from "@/server/depolar/bildirim";
 import { ilanTeklifleriniReddet } from "@/server/depolar/teklif";
@@ -79,6 +86,11 @@ export async function ilanAra(aktor: Aktor, girdi: unknown): Promise<AramaSonucu
     sayfaSayisi: Math.max(1, Math.ceil(toplam / SAYFA_BOYUTU)),
     filtre: { q: f.q, universiteId, kategoriId: f.kategori ?? null, min, max, sirala: f.sirala },
   };
+}
+
+/** Ana sayfadaki "yeni açıldı" şeridi için gerçek sayılar (herkese açık, kişisel veri yok) */
+export function acilisDurumu() {
+  return acilisSayilari();
 }
 
 /** Filtre menüleri için katalog */

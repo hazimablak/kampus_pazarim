@@ -43,9 +43,9 @@ DECLARE
     elif   INT := (SELECT id FROM kullanici WHERE eposta = 'elif.arslan@dicle.edu.tr');
     -- Siirt buluşma noktası
     kutuphane INT := (SELECT bn.id FROM bulusma_noktasi bn JOIN universite u ON u.id = bn.universite_id
-                       WHERE u.eposta_alan_adi = 'siirt.edu.tr' AND bn.ad = 'Merkez Kütüphane girişi');
+                       WHERE u.eposta_alan_adi = 'siirt.edu.tr' AND bn.ad = 'İhsan Süreyya Sırma Kütüphanesi önü');
     yemekhane INT := (SELECT bn.id FROM bulusma_noktasi bn JOIN universite u ON u.id = bn.universite_id
-                       WHERE u.eposta_alan_adi = 'siirt.edu.tr' AND bn.ad = 'Merkez Yemekhane önü');
+                       WHERE u.eposta_alan_adi = 'siirt.edu.tr' AND bn.ad = 'Lavia Kafe');
     i1 INT; i2 INT; i3 INT; i4 INT; i5 INT; i6 INT; i7 INT; i8 INT; i9 INT;
     t INT; t_red INT; t_ayse9 INT; islem_id INT;
 BEGIN

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Handshake, MapPinned, PackageSearch, School, TrendingUp } from "lucide-react";
 import { aktor as aktorAl, aktifKullanici } from "@/server/auth/istek";
-import { aramaSecenekleri, ilanAra, populerIlanlar } from "@/server/servisler/ilan";
+import { acilisDurumu, aramaSecenekleri, ilanAra, populerIlanlar } from "@/server/servisler/ilan";
+import { AcilisSeridi } from "@/components/AcilisSeridi";
 import { FiltreFormu, FiltrePaneli, SiralamaFormu } from "@/components/FiltreFormu";
 import { IlanIzgarasi, IlanKarti } from "@/components/IlanKarti";
 import { Maskot } from "@/components/Logo";
@@ -35,7 +36,9 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
 
   // Vitrin (karşılama + popüler) yalnızca filtresiz ilk sayfada
   const filtreli = !!(f.q || f.kategoriId || f.min !== null || f.max !== null || p.uni || sonuc.sayfa > 1);
-  const populer = filtreli ? [] : await populerIlanlar(f.universiteId, 4);
+  const [populer, acilis] = filtreli
+    ? [[], null]
+    : await Promise.all([populerIlanlar(f.universiteId, 4), acilisDurumu()]);
   const favoriler = new Set(sonuc.favoriler);
 
   const kampusAdi = f.universiteId
@@ -59,6 +62,7 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
         </Uyari>
       )}
       {!filtreli && !k && <Karsilama />}
+      {acilis && <AcilisSeridi ogrenci={acilis.ogrenci} ilan={acilis.ilan} girisli={!!k} />}
 
       {populer.length > 0 && (
         <section aria-labelledby="populer-baslik">

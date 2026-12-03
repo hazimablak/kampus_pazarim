@@ -221,7 +221,7 @@ SELECT 'ÖNCE' AS an, il.durum AS ilan_durumu, t.id AS teklif, t.durum AS teklif
 
 -- Ayşe, Mehmet'in 400 TL teklifini kütüphane önünde yarın 14:00 için kabul ediyor
 SELECT teklif_kabul_et(1, 2,
-       (SELECT id FROM bulusma_noktasi WHERE universite_id = 1 AND ad = 'Merkez Kütüphane girişi'),
+       (SELECT id FROM bulusma_noktasi WHERE universite_id = 1 AND ad = 'İhsan Süreyya Sırma Kütüphanesi önü'),
        date_trunc('day', now()) + interval '1 day 14 hours') AS olusan_islem_id;
 
 -- Sonra: tek çağrı → teklif kabul, DİĞER teklif otomatik reddedildi, ilan rezerve, işlem oluştu
