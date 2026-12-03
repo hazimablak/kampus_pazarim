@@ -640,7 +640,7 @@ Süresi dolmuş oturumlar: her başarılı girişte o kullanıcının süresi do
 | Uygulama | Vercel (Hobby) | GitHub deposuna bağlı; `main` → production, diğer dallar → preview. Fonksiyon bölgesi `fra1` |
 | Veritabanı | Neon (Free) | Bölge `aws-eu-central-1` (Frankfurt). Uygulama **pooled** bağlantı adresini kullanır, migration **direct** adresi kullanır |
 | Görseller | Vercel Blob | Proje deposu; `BLOB_READ_WRITE_TOKEN` otomatik eklenir |
-| HTTPS | Vercel | Otomatik sertifika; `*.vercel.app` alan adı (özel alan adı v1.1) |
+| HTTPS | Vercel | Otomatik sertifika; `bedesten.marifetlabs.com` (3 Aralık 2026; eski `kampus-pazarim.vercel.app` yönlendirilir) |
 
 **Ortam değişkenleri** (`.env.example` güncellenir):
 
@@ -649,7 +649,7 @@ DATABASE_URL=            # uygulama (Neon pooled / yerel)
 DATABASE_URL_DIRECT=     # migration (Neon direct / yerel ile aynı)
 DATABASE_SSL=true|false
 BLOB_READ_WRITE_TOKEN=   # Vercel Blob
-SITE_URL=                # Origin kontrolü ve mutlak bağlantılar (örn. https://kampus-pazaryeri.vercel.app)
+SITE_URL=                # Origin kontrolü ve mutlak bağlantılar (örn. https://bedesten.marifetlabs.com)
 ```
 
 **İlk yayın adımları:** Neon projesi oluştur → `DATABASE_URL_DIRECT` ile `npm run db:migrate` ve `npm run db:seed:referans` → `npm run admin:olustur -- --eposta admin@siirt.edu.tr` (şifre terminalde sorulur) → Vercel'e içe aktar, ortam değişkenlerini gir → deploy → duman testi: kayıt, ilan, görsel yükleme, teklif, `https://` kilidi.

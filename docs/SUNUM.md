@@ -1,6 +1,6 @@
 # Final sunumu: akış ve hazırlık
 
-12-15 dakika. Demo canlı adresten yapılır; internet kesilirse yerel kurulum yedektir.
+12-15 dakika. Demo canlı adresten (https://bedesten.marifetlabs.com) yapılır; internet kesilirse yerel kurulum yedektir.
 
 ## Bir gün önce
 
