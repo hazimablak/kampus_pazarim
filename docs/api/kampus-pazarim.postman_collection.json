@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Kampüs Pazarım API",
+    "name": "Bedesten API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Kampüs Pazarım REST API (PROJE_PLANI.md §8). Yerelde demo verisiyle: npm run db:reset && npm run dev, sonra Run collection. Ayrıntı: docs/api/README.md"
+    "description": "Bedesten REST API (PROJE_PLANI.md §8). Yerelde demo verisiyle: npm run db:reset && npm run dev, sonra Run collection. Ayrıntı: docs/api/README.md"
   },
   "variable": [
     {

@@ -42,7 +42,7 @@ export function Sayfalama({
         <span key={s} className="flex items-center gap-1">
           {i > 0 && s - liste[i - 1]! > 1 && <span className="px-1 text-stone-400">…</span>}
           {s === sayfa ? (
-            <span aria-current="page" className={`${kutu} bg-marka-700 text-white`}>
+            <span aria-current="page" className={`${kutu} bg-murekkep text-white`}>
               {s}
             </span>
           ) : (

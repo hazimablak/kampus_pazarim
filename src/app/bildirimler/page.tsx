@@ -112,7 +112,7 @@ export default async function Bildirimler() {
                         <span className="mt-1 block text-xs text-stone-500">{goreliZaman(b.olusturma_tarihi)}</span>
                       </span>
                       {!b.okundu && (
-                        <span className="mt-2 size-2.5 shrink-0 rounded-full bg-marka-600">
+                        <span className="mt-2 size-2.5 shrink-0 rounded-full bg-sakiz-500">
                           <span className="sr-only">okunmadı</span>
                         </span>
                       )}

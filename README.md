@@ -1,10 +1,12 @@
-# Kampüs Pazarım
+<p align="center"><img src="docs/marka/maskot.svg" width="120" alt="Bedesten maskotu: kep takmış, gülen fiyat etiketi"></p>
 
-Üniversite öğrencileri için ikinci el pazaryeri. Öğrenciler ilan verir ve teklifle pazarlık yapar. Satıcı bir teklifi kabul edince diğer teklifler otomatik reddedilir, ilan rezerve olur ve taraflar kampüsteki bir buluşma noktasında teslimleşir. Teslimden sonra iki taraf birbirini puanlar.
+# Bedesten
 
-Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 · Siirt Üniversitesi · [Marifet Labs](https://github.com/hazimablak)
+**Kampüsün ikinci el çarşısı.** Üniversite öğrencileri için ikinci el pazaryeri. Öğrenciler ilan verir ve teklifle pazarlık yapar. Satıcı bir teklifi kabul edince diğer teklifler otomatik reddedilir, ilan rezerve olur ve taraflar kampüsteki bir buluşma noktasında teslimleşir. Teslimden sonra iki taraf birbirini puanlar.
 
-**Canlı:** https://kampus-pazarim.vercel.app (HTTPS · Vercel + Neon PostgreSQL 18, Frankfurt)
+Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 ("Kampüs Pazarım" adıyla başladı) · Siirt Üniversitesi · [Marifet Labs](https://github.com/hazimablak)
+
+**Canlı:** https://kampus-pazarim.vercel.app _(adres yeni isme taşınacak)_ (HTTPS · Vercel + Neon PostgreSQL 18, Frankfurt)
 
 **Teknoloji:** Next.js 15.5 · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 18 · Drizzle ORM · Vitest · GitHub Actions · Vercel Blob · Resend
 

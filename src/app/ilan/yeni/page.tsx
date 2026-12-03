@@ -15,7 +15,7 @@ export default async function YeniIlan() {
         <BosDurum
           ikon={<BadgeCheck className="size-6" aria-hidden />}
           baslik="Önce öğrenci olduğunu doğrula"
-          aciklama="Kampüs Pazarım'da yalnızca doğrulanmış öğrenciler ilan verebilir. Okul e-postana gelen kodu bir kez girmen yeterli."
+          aciklama="Bedesten'de yalnızca doğrulanmış öğrenciler ilan verebilir. Okul e-postana gelen kodu bir kez girmen yeterli."
         >
           <LinkButon href="/dogrula?sonra=/ilan/yeni">Öğrenciliğimi doğrula</LinkButon>
         </BosDurum>

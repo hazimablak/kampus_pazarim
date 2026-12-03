@@ -5,7 +5,7 @@ import { LinkButon, Uyari } from "@/components/ui";
 
 export const metadata = {
   title: "Hesap silme",
-  description: "Kampüs Pazarım hesabını ve verilerini nasıl silebileceğin.",
+  description: "Bedesten hesabını ve verilerini nasıl silebileceğin.",
 };
 
 /** Google Play'in istediği web üzerinden hesap silme sayfası: uygulamayı kurmadan da yol gösterir */
@@ -13,10 +13,10 @@ export default async function HesapSilme({ searchParams }: { searchParams: Promi
   const tamam = (await searchParams).tamam;
   const k = await aktifKullanici();
   return (
-    <MetinSayfasi baslik="Kampüs Pazarım hesabını silme">
+    <MetinSayfasi baslik="Bedesten hesabını silme">
       {tamam && (
         <Uyari tur="basari" baslik="Hesabın silindi.">
-          Kampüs Pazarım&apos;ı kullandığın için teşekkürler. Aynı e-posta adresiyle istediğin zaman yeniden kayıt
+          Bedesten&apos;i kullandığın için teşekkürler. Aynı e-posta adresiyle istediğin zaman yeniden kayıt
           olabilirsin.
         </Uyari>
       )}

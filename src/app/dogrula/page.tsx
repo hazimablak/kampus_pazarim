@@ -77,8 +77,8 @@ export default async function Dogrula({
           {sp.yeni ? "Hoş geldin! Son bir adım" : "Hesabını doğrula"}
         </h1>
         <p className="mt-1 text-stone-600">
-          Kampüs Pazarım&apos;da yalnızca gerçek öğrenciler alışveriş yapar. Bu yüzden ilan ve teklif vermeden önce bir
-          kez doğrulama istiyoruz.
+          Bedesten&apos;de yalnızca gerçek öğrenciler alışveriş yapar. Bu yüzden ilan ve teklif vermeden önce bir kez
+          doğrulama istiyoruz.
         </p>
       </div>
 

@@ -9,7 +9,7 @@ const SEKMELER = [
   { href: "/admin/katalog", ad: "Üniversite, kategori, nokta" },
 ];
 
-export const metadata = { title: { default: "Yönetim", template: "%s · Yönetim · Kampüs Pazarım" } };
+export const metadata = { title: { default: "Yönetim", template: "%s · Yönetim · Bedesten" } };
 
 /** Öğrenci /admin'e girerse sayfa yokmuş gibi davranılır; asıl yetki kontrolü servislerde (adminGerekli) */
 export default async function AdminDuzeni({ children }: { children: React.ReactNode }) {
