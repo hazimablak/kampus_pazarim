@@ -1,17 +1,12 @@
 import "server-only";
-import { sorgu, tekSatir, type Istemci } from "@/server/db";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { vt, type Istemci } from "@/server/db";
+import * as t from "@/server/db/sema";
 
 // Bildirim metni tabloda tutulmaz (3NF): tür + ilgili kayıttan okunurken üretilir.
 
-export type BildirimTuru =
-  | "yeni_teklif"
-  | "teklif_kabul"
-  | "teklif_red"
-  | "islem_iptal"
-  | "ilan_tekrar_satista"
-  | "islem_tamamlandi"
-  | "degerlendirme_hatirlatma"
-  | "ilan_kaldirildi";
+export type BildirimTuru = (typeof t.BILDIRIM_TURLERI)[number];
 
 export type YeniBildirim = {
   kullaniciId: number;
@@ -21,25 +16,24 @@ export type YeniBildirim = {
   islemId?: number | null;
 };
 
+const b = t.bildirim;
+
 /** Birden çok bildirimi tek sorguda yazar (çağıran transaction'ın içinde) */
 export async function bildirimleriEkle(liste: YeniBildirim[], istemci: Istemci): Promise<void> {
   if (!liste.length) return;
-  await sorgu(
-    `INSERT INTO bildirim (kullanici_id, tur, ilan_id, teklif_id, islem_id)
-     SELECT * FROM unnest($1::int[], $2::varchar[], $3::int[], $4::int[], $5::int[])`,
-    [
-      liste.map((b) => b.kullaniciId),
-      liste.map((b) => b.tur),
-      liste.map((b) => b.ilanId ?? null),
-      liste.map((b) => b.teklifId ?? null),
-      liste.map((b) => b.islemId ?? null),
-    ],
-    istemci,
+  await istemci.insert(b).values(
+    liste.map((x) => ({
+      kullaniciId: x.kullaniciId,
+      tur: x.tur,
+      ilanId: x.ilanId ?? null,
+      teklifId: x.teklifId ?? null,
+      islemId: x.islemId ?? null,
+    })),
   );
 }
 
 export type BildirimSatiri = {
-  id: string;
+  id: number;
   tur: BildirimTuru;
   okundu: boolean;
   olusturma_tarihi: Date;
@@ -51,46 +45,54 @@ export type BildirimSatiri = {
 };
 
 export function bildirimler(kullaniciId: number, limit: number): Promise<BildirimSatiri[]> {
-  return sorgu<BildirimSatiri>(
-    `SELECT b.id, b.tur, b.okundu_tarihi IS NOT NULL AS okundu, b.olusturma_tarihi,
-            COALESCE(b.ilan_id, t.ilan_id, v.ilan_id) AS ilan_id,
-            il.baslik AS ilan_baslik,
-            COALESCE(t.tutar, v.satis_fiyati) AS teklif_tutar,
-            COALESCE(b.islem_id, i2.id) AS islem_id,
-            CASE
-              WHEN b.tur = 'yeni_teklif' THEN alici.ad_soyad
-              WHEN v.islem_id IS NOT NULL THEN
-                   (SELECT ad_soyad FROM kullanici
-                     WHERE id = CASE WHEN v.alici_id = b.kullanici_id THEN v.satici_id ELSE v.alici_id END)
-            END AS karsi_taraf
-       FROM bildirim b
-       LEFT JOIN teklif t      ON t.id = b.teklif_id
-       LEFT JOIN kullanici alici ON alici.id = t.alici_id
-       LEFT JOIN islem i2      ON i2.teklif_id = b.teklif_id AND b.islem_id IS NULL
-       LEFT JOIN v_islem_detay v ON v.islem_id = COALESCE(b.islem_id, i2.id)
-       LEFT JOIN ilan il       ON il.id = COALESCE(b.ilan_id, t.ilan_id, v.ilan_id)
-      WHERE b.kullanici_id = $1
-      ORDER BY b.olusturma_tarihi DESC, b.id DESC
-      LIMIT $2`,
-    [kullaniciId, limit],
-  );
+  const teklif = t.teklif;
+  const v = t.vIslemDetay;
+  const alici = alias(t.kullanici, "alici");
+  const karsi = alias(t.kullanici, "karsi");
+  const i2 = alias(t.islem, "i2"); // bildirimde işlem yoksa teklifin işlemi
+  const il = alias(t.ilan, "il");
+  const islemId = sql<number | null>`COALESCE(${b.islemId}, ${i2.id})`;
+  const ilanId = sql<number | null>`COALESCE(${b.ilanId}, ${teklif.ilanId}, ${v.ilanId})`;
+
+  return vt()
+    .select({
+      id: b.id,
+      tur: b.tur,
+      okundu: sql<boolean>`${b.okunduTarihi} IS NOT NULL`,
+      olusturma_tarihi: b.olusturmaTarihi,
+      ilan_id: ilanId,
+      ilan_baslik: il.baslik,
+      teklif_tutar: sql<string | null>`COALESCE(${teklif.tutar}, ${v.satisFiyati})`,
+      islem_id: islemId,
+      karsi_taraf: sql<string | null>`CASE WHEN ${b.tur} = 'yeni_teklif' THEN ${alici.adSoyad}
+                                           WHEN ${v.islemId} IS NOT NULL THEN ${karsi.adSoyad} END`,
+    })
+    .from(b)
+    .leftJoin(teklif, eq(teklif.id, b.teklifId))
+    .leftJoin(alici, eq(alici.id, teklif.aliciId))
+    .leftJoin(i2, and(eq(i2.teklifId, b.teklifId), isNull(b.islemId)))
+    .leftJoin(v, eq(v.islemId, islemId))
+    .leftJoin(
+      karsi,
+      sql`${karsi.id} = CASE WHEN ${v.aliciId} = ${b.kullaniciId} THEN ${v.saticiId} ELSE ${v.aliciId} END`,
+    )
+    .leftJoin(il, eq(il.id, ilanId))
+    .where(eq(b.kullaniciId, kullaniciId))
+    .orderBy(desc(b.olusturmaTarihi), desc(b.id))
+    .limit(limit);
 }
 
-export async function okunmamisSayisi(kullaniciId: number): Promise<number> {
-  const s = await tekSatir<{ sayi: number }>(
-    `SELECT count(*)::int AS sayi FROM bildirim WHERE kullanici_id = $1 AND okundu_tarihi IS NULL`,
-    [kullaniciId],
-  );
-  return s?.sayi ?? 0;
+export function okunmamisSayisi(kullaniciId: number): Promise<number> {
+  return vt().$count(b, and(eq(b.kullaniciId, kullaniciId), isNull(b.okunduTarihi)));
 }
 
-/** idler boşsa tümü; yalnızca kullanıcının kendi bildirimleri işaretlenir */
+/** idler null ise tümü; yalnızca kullanıcının kendi bildirimleri işaretlenir */
 export async function okunduIsaretle(kullaniciId: number, idler: number[] | null): Promise<number> {
-  const s = await sorgu(
-    `UPDATE bildirim SET okundu_tarihi = now()
-      WHERE kullanici_id = $1 AND okundu_tarihi IS NULL AND ($2::bigint[] IS NULL OR id = ANY($2::bigint[]))
-      RETURNING id`,
-    [kullaniciId, idler],
-  );
+  if (idler && idler.length === 0) return 0;
+  const s = await vt()
+    .update(b)
+    .set({ okunduTarihi: sql`now()` })
+    .where(and(eq(b.kullaniciId, kullaniciId), isNull(b.okunduTarihi), idler ? inArray(b.id, idler) : undefined))
+    .returning({ id: b.id });
   return s.length;
 }
