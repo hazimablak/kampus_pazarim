@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { havuzuKapat, sorgu, tekSatir } from "@/server/db";
+import { havuzuKapat, ilkSatir, satirlar } from "@/server/db";
+import { sql } from "drizzle-orm";
 import { tokenOzeti } from "@/server/auth/token";
 import { UygulamaHatasi } from "@/server/hatalar";
 import {
@@ -40,9 +41,9 @@ describe("kayıt", () => {
     );
     const k = await oturumuCoz(token);
     expect(k).toMatchObject({ eposta, rol: "ogrenci", universiteAdi: "Siirt Üniversitesi" });
-    const satir = await tekSatir<{ sifre_hash: string }>("SELECT sifre_hash FROM kullanici WHERE eposta = $1", [
-      eposta,
-    ]);
+    const satir = await ilkSatir<{ sifre_hash: string }>(
+      sql`SELECT sifre_hash FROM kullanici WHERE eposta = ${eposta}`,
+    );
     expect(satir?.sifre_hash).toMatch(/^\$2[aby]\$10\$/);
     expect(satir?.sifre_hash).not.toContain("guvenli123");
   });
@@ -113,7 +114,7 @@ describe("giriş", () => {
   it("askıya alınmış hesaba giriş vermez", async () => {
     const eposta = yeniEposta();
     await kayitOl({ adSoyad: "Askı Test", eposta, sifre: "guvenli123", universiteId: SIIRT }, baglam());
-    await sorgu("UPDATE kullanici SET aktif_mi = false WHERE eposta = $1", [eposta]);
+    await satirlar(sql`UPDATE kullanici SET aktif_mi = false WHERE eposta = ${eposta}`);
     const sonuc = await hataKodu(girisYap({ eposta, sifre: "guvenli123" }, baglam()));
     expect(sonuc).toBe("YETKI_YOK: Hesabın askıya alınmış. Yöneticiyle iletişime geç.");
   });
@@ -137,8 +138,8 @@ describe("oturum", () => {
 
   it("veritabanında token'ın kendisi değil yalnızca özeti durur", async () => {
     const { token } = await yeniOturum();
-    expect(await tekSatir("SELECT 1 FROM oturum WHERE token_hash = $1", [token])).toBeNull();
-    expect(await tekSatir("SELECT 1 FROM oturum WHERE token_hash = $1", [tokenOzeti(token)])).not.toBeNull();
+    expect(await ilkSatir(sql`SELECT 1 FROM oturum WHERE token_hash = ${token}`)).toBeNull();
+    expect(await ilkSatir(sql`SELECT 1 FROM oturum WHERE token_hash = ${tokenOzeti(token)}`)).not.toBeNull();
   });
 
   it("çıkıştan sonra token geçersizdir", async () => {
@@ -149,29 +150,27 @@ describe("oturum", () => {
 
   it("süresi dolan oturum geçersizdir", async () => {
     const { token } = await yeniOturum();
-    await sorgu(
-      "UPDATE oturum SET olusturma_tarihi = now() - interval '31 days', son_kullanma = now() - interval '1 minute' WHERE token_hash = $1",
-      [tokenOzeti(token)],
+    await satirlar(
+      sql`UPDATE oturum SET olusturma_tarihi = now() - interval '31 days', son_kullanma = now() - interval '1 minute' WHERE token_hash = ${tokenOzeti(token)}`,
     );
     expect(await oturumuCoz(token)).toBeNull();
   });
 
   it("bitmesine 7 günden az kalan oturum kullanılınca 30 gün uzar", async () => {
     const { token } = await yeniOturum();
-    await sorgu("UPDATE oturum SET son_kullanma = now() + interval '2 days' WHERE token_hash = $1", [
-      tokenOzeti(token),
-    ]);
+    await satirlar(
+      sql`UPDATE oturum SET son_kullanma = now() + interval '2 days' WHERE token_hash = ${tokenOzeti(token)}`,
+    );
     await oturumuCoz(token);
-    const s = await tekSatir<{ gun: number }>(
-      "SELECT round(extract(epoch FROM son_kullanma - now()) / 86400)::int AS gun FROM oturum WHERE token_hash = $1",
-      [tokenOzeti(token)],
+    const s = await ilkSatir<{ gun: number }>(
+      sql`SELECT round(extract(epoch FROM son_kullanma - now()) / 86400)::int AS gun FROM oturum WHERE token_hash = ${tokenOzeti(token)}`,
     );
     expect(s?.gun).toBe(30);
   });
 
   it("kullanıcı askıya alınınca mevcut oturumu da geçersiz olur", async () => {
     const { eposta, token } = await yeniOturum();
-    await sorgu("UPDATE kullanici SET aktif_mi = false WHERE eposta = $1", [eposta]);
+    await satirlar(sql`UPDATE kullanici SET aktif_mi = false WHERE eposta = ${eposta}`);
     expect(await oturumuCoz(token)).toBeNull();
   });
 

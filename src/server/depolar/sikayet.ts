@@ -1,6 +1,12 @@
 import "server-only";
-import { sorgu, tekSatir, type Istemci } from "@/server/db";
+import { and, asc, count, desc, eq, gt, inArray, isNull, ne, not, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { vt, type Istemci } from "@/server/db";
+import * as t from "@/server/db/sema";
 import type { SikayetSebebi } from "@/lib/format";
+import type { Rol } from "@/server/auth/yetki";
+
+// Şikâyet deposu ve yönetim paneli özetleri.
 
 export async function sikayetEkle(v: {
   sikayetEdenId: number;
@@ -9,19 +15,17 @@ export async function sikayetEkle(v: {
   sebep: SikayetSebebi;
   aciklama: string | null;
 }): Promise<number> {
-  const s = await tekSatir<{ id: number }>(
-    `INSERT INTO sikayet (sikayet_eden_id, ilan_id, sikayet_edilen_id, sebep, aciklama)
-     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-    [v.sikayetEdenId, v.ilanId, v.sikayetEdilenId, v.sebep, v.aciklama],
-  );
+  const [s] = await vt().insert(t.sikayet).values(v).returning({ id: t.sikayet.id });
   return s!.id;
 }
+
+export type SikayetDurumu = (typeof t.SIKAYET_DURUMLARI)[number];
 
 export type SikayetSatiri = {
   id: number;
   sebep: SikayetSebebi;
   aciklama: string | null;
-  durum: "acik" | "islem_yapildi" | "reddedildi";
+  durum: SikayetDurumu;
   olusturma_tarihi: Date;
   sonuclanma_tarihi: Date | null;
   sikayet_eden_id: number;
@@ -32,48 +36,75 @@ export type SikayetSatiri = {
   hedef_kullanici_id: number; // ilan şikâyetinde ilanın sahibi
   hedef_kullanici_ad: string;
   hedef_aktif: boolean;
-  hedef_rol: "ogrenci" | "admin";
+  hedef_rol: Rol;
   inceleyen_ad: string | null;
   ayni_hedefe_acik: number; // aynı hedef için toplam açık şikâyet (önceliklendirme)
 };
 
 export function sikayetler(durum: "acik" | "kapali", limit = 100): Promise<SikayetSatiri[]> {
-  return sorgu<SikayetSatiri>(
-    `SELECT s.id, s.sebep, s.aciklama, s.durum, s.olusturma_tarihi, s.sonuclanma_tarihi,
-            s.sikayet_eden_id, eden.ad_soyad AS sikayet_eden_ad,
-            s.ilan_id, il.baslik AS ilan_baslik, il.durum AS ilan_durum,
-            hedef.id AS hedef_kullanici_id, hedef.ad_soyad AS hedef_kullanici_ad,
-            hedef.aktif_mi AS hedef_aktif, hedef.rol AS hedef_rol,
-            inc.ad_soyad AS inceleyen_ad,
-            (SELECT count(*)::int FROM sikayet x
-              WHERE x.durum = 'acik'
-                AND COALESCE(x.ilan_id, 0) = COALESCE(s.ilan_id, 0)
-                AND COALESCE(x.sikayet_edilen_id, 0) = COALESCE(s.sikayet_edilen_id, 0)) AS ayni_hedefe_acik
-       FROM sikayet s
-       JOIN kullanici eden ON eden.id = s.sikayet_eden_id
-       LEFT JOIN ilan il ON il.id = s.ilan_id
-       JOIN kullanici hedef ON hedef.id = COALESCE(s.sikayet_edilen_id, il.satici_id)
-       LEFT JOIN kullanici inc ON inc.id = s.inceleyen_id
-      WHERE ($1 = 'acik') = (s.durum = 'acik')
-      ORDER BY CASE WHEN $1 = 'acik' THEN s.olusturma_tarihi END ASC,
-               s.sonuclanma_tarihi DESC NULLS LAST
-      LIMIT $2`,
-    [durum, limit],
+  // Dıştaki şikâyet "s" adıyla; alt sorgudaki sayım tablonun kendisi üzerinden (aynı hedefe açık şikâyetler)
+  const s = alias(t.sikayet, "s");
+  const x = t.sikayet;
+  const eden = alias(t.kullanici, "eden");
+  const hedef = alias(t.kullanici, "hedef");
+  const inc = alias(t.kullanici, "inc");
+  const il = alias(t.ilan, "il");
+  return (
+    vt()
+      .select({
+        id: s.id,
+        sebep: s.sebep,
+        aciklama: s.aciklama,
+        durum: s.durum,
+        olusturma_tarihi: s.olusturmaTarihi,
+        sonuclanma_tarihi: s.sonuclanmaTarihi,
+        sikayet_eden_id: s.sikayetEdenId,
+        sikayet_eden_ad: eden.adSoyad,
+        ilan_id: s.ilanId,
+        ilan_baslik: il.baslik,
+        ilan_durum: il.durum,
+        hedef_kullanici_id: hedef.id,
+        hedef_kullanici_ad: hedef.adSoyad,
+        hedef_aktif: hedef.aktifMi,
+        hedef_rol: hedef.rol,
+        inceleyen_ad: inc.adSoyad,
+        ayni_hedefe_acik: vt().$count(
+          x,
+          and(
+            eq(x.durum, "acik"),
+            sql`COALESCE(${x.ilanId}, 0) = COALESCE(${s.ilanId}, 0)`,
+            sql`COALESCE(${x.sikayetEdilenId}, 0) = COALESCE(${s.sikayetEdilenId}, 0)`,
+          ),
+        ),
+      })
+      .from(s)
+      .innerJoin(eden, eq(eden.id, s.sikayetEdenId))
+      .leftJoin(il, eq(il.id, s.ilanId))
+      .innerJoin(hedef, eq(hedef.id, sql`COALESCE(${s.sikayetEdilenId}, ${il.saticiId})`))
+      .leftJoin(inc, eq(inc.id, s.inceleyenId))
+      .where(durum === "acik" ? eq(s.durum, "acik") : ne(s.durum, "acik"))
+      // Açıklar: en eski üstte (sıra bekleyen); kapalılar: en son sonuçlanan üstte
+      .orderBy(durum === "acik" ? asc(s.olusturmaTarihi) : sql`${s.sonuclanmaTarihi} DESC NULLS LAST`)
+      .limit(limit)
   );
 }
 
-export function sikayetKilitle(
+export async function sikayetKilitle(
   id: number,
   istemci: Istemci,
 ): Promise<{ id: number; durum: string; ilan_id: number | null; hedef_kullanici_id: number } | null> {
-  return tekSatir(
-    `SELECT s.id, s.durum, s.ilan_id, COALESCE(s.sikayet_edilen_id, il.satici_id) AS hedef_kullanici_id
-       FROM sikayet s LEFT JOIN ilan il ON il.id = s.ilan_id
-      WHERE s.id = $1
-      FOR UPDATE OF s`,
-    [id],
-    istemci,
-  );
+  const [s] = await istemci
+    .select({
+      id: t.sikayet.id,
+      durum: t.sikayet.durum,
+      ilan_id: t.sikayet.ilanId,
+      hedef_kullanici_id: sql<number>`COALESCE(${t.sikayet.sikayetEdilenId}, ${t.ilan.saticiId})`.mapWith(Number),
+    })
+    .from(t.sikayet)
+    .leftJoin(t.ilan, eq(t.ilan.id, t.sikayet.ilanId))
+    .where(eq(t.sikayet.id, id))
+    .for("update", { of: t.sikayet });
+  return s ?? null;
 }
 
 /** Aynı hedefe ait tüm açık şikâyetleri birlikte kapatır (aynı ilan 5 kez şikâyet edildiyse 5'i de) */
@@ -81,14 +112,20 @@ export async function hedefinSikayetleriniKapat(
   v: { ilanId: number | null; kullaniciId: number | null; sonuc: "islem_yapildi" | "reddedildi"; inceleyenId: number },
   istemci: Istemci,
 ): Promise<number> {
-  const s = await sorgu(
-    `UPDATE sikayet SET durum = $3, inceleyen_id = $4, sonuclanma_tarihi = now()
-      WHERE durum = 'acik'
-        AND (($1::int IS NOT NULL AND ilan_id = $1) OR ($2::int IS NOT NULL AND sikayet_edilen_id = $2))
-      RETURNING id`,
-    [v.ilanId, v.kullaniciId, v.sonuc, v.inceleyenId],
-    istemci,
-  );
+  if (v.ilanId === null && v.kullaniciId === null) return 0;
+  const s = await istemci
+    .update(t.sikayet)
+    .set({ durum: v.sonuc, inceleyenId: v.inceleyenId, sonuclanmaTarihi: sql`now()` })
+    .where(
+      and(
+        eq(t.sikayet.durum, "acik"),
+        or(
+          v.ilanId !== null ? eq(t.sikayet.ilanId, v.ilanId) : undefined,
+          v.kullaniciId !== null ? eq(t.sikayet.sikayetEdilenId, v.kullaniciId) : undefined,
+        ),
+      ),
+    )
+    .returning({ id: t.sikayet.id });
   return s.length;
 }
 
@@ -99,11 +136,10 @@ export async function sikayetiKapat(
   inceleyenId: number,
   istemci: Istemci,
 ): Promise<void> {
-  await sorgu(
-    `UPDATE sikayet SET durum = $2, inceleyen_id = $3, sonuclanma_tarihi = now() WHERE id = $1 AND durum = 'acik'`,
-    [id, sonuc, inceleyenId],
-    istemci,
-  );
+  await istemci
+    .update(t.sikayet)
+    .set({ durum: sonuc, inceleyenId, sonuclanmaTarihi: sql`now()` })
+    .where(and(eq(t.sikayet.id, id), eq(t.sikayet.durum, "acik")));
 }
 
 export type AdminOzeti = {
@@ -120,23 +156,28 @@ export type AdminOzeti = {
   son7_yeni_ilan: number;
 };
 
-/** Yönetim paneli özeti: aggregate fonksiyonları (COUNT, SUM, AVG) gerçek amaçla */
+const yediGunOnce = sql`now() - interval '7 days'`;
+
+/** Yönetim paneli özeti: aggregate fonksiyonları (COUNT, SUM, AVG) gerçek amaçla — tek sorgu */
 export async function adminOzeti(): Promise<AdminOzeti> {
-  const s = await tekSatir<AdminOzeti>(
-    `SELECT (SELECT count(*)::int FROM kullanici WHERE aktif_mi) AS aktif_kullanici,
-            (SELECT count(*)::int FROM kullanici WHERE NOT aktif_mi AND silinme_tarihi IS NULL) AS askidaki_kullanici,
-            (SELECT count(*)::int FROM ilan WHERE durum = 'aktif') AS satistaki_ilan,
-            (SELECT count(*)::int FROM ilan WHERE durum = 'rezerve') AS rezerve_ilan,
-            (SELECT count(*)::int FROM teklif WHERE durum = 'beklemede') AS bekleyen_teklif,
-            t.tamamlanan_satis, t.toplam_hacim, t.ortalama_satis,
-            (SELECT count(*)::int FROM sikayet WHERE durum = 'acik') AS acik_sikayet,
-            (SELECT count(*)::int FROM kullanici WHERE olusturma_tarihi > now() - interval '7 days') AS son7_yeni_kullanici,
-            (SELECT count(*)::int FROM ilan WHERE olusturma_tarihi > now() - interval '7 days') AS son7_yeni_ilan
-       FROM (SELECT count(*)::int AS tamamlanan_satis,
-                    COALESCE(sum(satis_fiyati), 0) AS toplam_hacim,
-                    round(avg(satis_fiyati), 2) AS ortalama_satis
-               FROM v_islem_detay WHERE islem_durum = 'tamamlandi') t`,
-  );
+  const v = t.vIslemDetay;
+  const k = t.kullanici;
+  const [s] = await vt()
+    .select({
+      aktif_kullanici: vt().$count(k, eq(k.aktifMi, true)),
+      askidaki_kullanici: vt().$count(k, and(not(k.aktifMi), isNull(k.silinmeTarihi))),
+      satistaki_ilan: vt().$count(t.ilan, eq(t.ilan.durum, "aktif")),
+      rezerve_ilan: vt().$count(t.ilan, eq(t.ilan.durum, "rezerve")),
+      bekleyen_teklif: vt().$count(t.teklif, eq(t.teklif.durum, "beklemede")),
+      tamamlanan_satis: count(),
+      toplam_hacim: sql<string>`COALESCE(sum(${v.satisFiyati}), 0)`,
+      ortalama_satis: sql<string | null>`round(avg(${v.satisFiyati}), 2)`,
+      acik_sikayet: vt().$count(t.sikayet, eq(t.sikayet.durum, "acik")),
+      son7_yeni_kullanici: vt().$count(k, gt(k.olusturmaTarihi, yediGunOnce)),
+      son7_yeni_ilan: vt().$count(t.ilan, gt(t.ilan.olusturmaTarihi, yediGunOnce)),
+    })
+    .from(v)
+    .where(eq(v.islemDurum, "tamamlandi"));
   return s!;
 }
 
@@ -150,18 +191,33 @@ export type UniversiteIstatistigi = {
 
 /** Üniversite bazında özet: her üniversite için kullanıcı, ilan ve satış sayıları (aggregate) */
 export function universiteIstatistikleri(): Promise<UniversiteIstatistigi[]> {
-  return sorgu<UniversiteIstatistigi>(
-    `SELECT u.ad AS universite_adi,
-            (SELECT count(*)::int FROM kullanici k WHERE k.universite_id = u.id AND k.aktif_mi) AS kullanici,
-            (SELECT count(*)::int FROM ilan il JOIN kullanici k ON k.id = il.satici_id
-              WHERE k.universite_id = u.id AND il.durum = 'aktif') AS aktif_ilan,
-            satis.sayi AS tamamlanan_satis, satis.hacim
-       FROM universite u
-       CROSS JOIN LATERAL (
-             SELECT count(*)::int AS sayi, COALESCE(sum(v.satis_fiyati), 0) AS hacim
-               FROM v_islem_detay v
-               JOIN kullanici k ON k.id = v.satici_id
-              WHERE k.universite_id = u.id AND v.islem_durum = 'tamamlandi') satis
-      ORDER BY kullanici DESC, u.ad`,
-  );
+  const u = t.universite;
+  const k = t.kullanici;
+  const v = t.vIslemDetay;
+  // Tamamlanan satışlar satıcının üniversitesine göre gruplanır, üniversite listesine LEFT JOIN ile bağlanır
+  const satis = vt()
+    .select({
+      universiteId: k.universiteId,
+      sayi: count().as("sayi"),
+      hacim: sql<string>`sum(${v.satisFiyati})`.as("hacim"),
+    })
+    .from(v)
+    .innerJoin(k, eq(k.id, v.saticiId))
+    .where(eq(v.islemDurum, "tamamlandi"))
+    .groupBy(k.universiteId)
+    .as("satis");
+  const universitedenSatici = vt().select({ id: k.id }).from(k).where(eq(k.universiteId, u.id));
+  const kullaniciSayisi = vt().$count(k, and(eq(k.universiteId, u.id), eq(k.aktifMi, true)));
+
+  return vt()
+    .select({
+      universite_adi: u.ad,
+      kullanici: kullaniciSayisi,
+      aktif_ilan: vt().$count(t.ilan, and(eq(t.ilan.durum, "aktif"), inArray(t.ilan.saticiId, universitedenSatici))),
+      tamamlanan_satis: sql<number>`COALESCE(${satis.sayi}, 0)`.mapWith(Number),
+      hacim: sql<string>`COALESCE(${satis.hacim}, 0)::text`,
+    })
+    .from(u)
+    .leftJoin(satis, eq(satis.universiteId, u.id))
+    .orderBy(desc(kullaniciSayisi), asc(u.ad));
 }

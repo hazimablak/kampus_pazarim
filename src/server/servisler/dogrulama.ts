@@ -11,7 +11,7 @@ import { kullanicininOturumlariniSil, oturumEkle } from "@/server/depolar/oturum
 import { dogrula } from "@/server/dogrulama/ortak";
 import { sifreKurali } from "@/server/dogrulama/auth";
 import { epostaGonder, kodEpostasi } from "@/server/eposta";
-import { UygulamaHatasi, pgHatasiCevir } from "@/server/hatalar";
+import { UygulamaHatasi, pgHatasi, pgHatasiCevir } from "@/server/hatalar";
 import { SINIRLAR, sayVeKontrolEt } from "@/server/hiz-siniri";
 
 // E-posta ve öğrenci doğrulaması, şifre sıfırlama.
@@ -213,8 +213,8 @@ export async function ogrenciDogrula(aktor: Aktor, girdi: unknown): Promise<void
       await kullanici.ogrenciDogrulandiYaz(a.id, eposta, db);
     });
   } catch (e) {
-    const h = e as { code?: string };
-    if (h.code === "23505") throw new UygulamaHatasi("CAKISMA", "Bu okul adresi başka bir hesapta doğrulanmış.");
+    if (pgHatasi(e)?.code === "23505")
+      throw new UygulamaHatasi("CAKISMA", "Bu okul adresi başka bir hesapta doğrulanmış.");
     throw pgHatasiCevir(e);
   }
 }

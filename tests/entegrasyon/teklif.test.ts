@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { havuzuKapat, tekSatir } from "@/server/db";
+import { havuzuKapat, ilkSatir } from "@/server/db";
+import { sql } from "drizzle-orm";
 import { ilanOlustur, ilanGoruntule } from "@/server/servisler/ilan";
 import * as teklif from "@/server/servisler/teklif";
 import { bildirimlerim, okunduSay, okunmamisSayisi } from "@/server/servisler/bildirim";
@@ -9,8 +10,9 @@ import { BATMAN, gelecekZaman, hataKodu, ilanGirdisi, yeniKullanici, type TestKu
 afterAll(havuzuKapat);
 
 async function siirtNoktasi(): Promise<number> {
-  return (await tekSatir<{ id: number }>("SELECT id FROM bulusma_noktasi WHERE universite_id = 1 ORDER BY id LIMIT 1"))!
-    .id;
+  return (await ilkSatir<{ id: number }>(
+    sql`SELECT id FROM bulusma_noktasi WHERE universite_id = 1 ORDER BY id LIMIT 1`,
+  ))!.id;
 }
 
 /** Satıcı + ilan + iki alıcının bekleyen teklifi */
@@ -93,7 +95,7 @@ describe("kabul, red", () => {
     const { satici, a1, a2, ilanId, t1, t2 } = await senaryo();
     const { islemId } = await teklif.teklifKabulEt(satici.aktor, t1, await kabulGirdisi());
     expect((await ilanGoruntule(null, ilanId)).ilan.durum).toBe("rezerve");
-    expect((await tekSatir<{ durum: string }>("SELECT durum FROM teklif WHERE id = $1", [t2]))?.durum).toBe(
+    expect((await ilkSatir<{ durum: string }>(sql`SELECT durum FROM teklif WHERE id = ${t2}`))?.durum).toBe(
       "reddedildi",
     );
     const b1 = (await bildirimlerim(a1.aktor))[0]!;
@@ -110,9 +112,9 @@ describe("kabul, red", () => {
         teklif.teklifKabulEt(satici.aktor, t1, { bulusmaNoktasiId: nokta, bulusmaZamani: "2020-01-01T10:00" }),
       ),
     ).toBe("DOGRULAMA: Buluşma zamanı en az birkaç dakika sonrası olmalı.");
-    const batman = await tekSatir<{ id: number }>("SELECT id FROM bulusma_noktasi WHERE universite_id = $1 LIMIT 1", [
-      BATMAN,
-    ]);
+    const batman = await ilkSatir<{ id: number }>(
+      sql`SELECT id FROM bulusma_noktasi WHERE universite_id = ${BATMAN} LIMIT 1`,
+    );
     expect(
       await hataKodu(
         teklif.teklifKabulEt(satici.aktor, t1, { bulusmaNoktasiId: String(batman!.id), bulusmaZamani: gelecekZaman() }),
@@ -133,9 +135,8 @@ describe("kabul, red", () => {
     expect(basarili).toHaveLength(1);
     expect(hatali).toHaveLength(1);
     expect(hatali[0]!.reason.kod).toBe("CAKISMA");
-    const kabul = await tekSatir<{ sayi: number }>(
-      "SELECT count(*)::int AS sayi FROM teklif WHERE ilan_id = $1 AND durum = 'kabul_edildi'",
-      [ilanId],
+    const kabul = await ilkSatir<{ sayi: number }>(
+      sql`SELECT count(*)::int AS sayi FROM teklif WHERE ilan_id = ${ilanId} AND durum = 'kabul_edildi'`,
     );
     expect(kabul?.sayi).toBe(1);
   });

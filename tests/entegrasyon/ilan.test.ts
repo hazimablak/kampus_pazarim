@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { havuzuKapat, sorgu, tekSatir } from "@/server/db";
+import { havuzuKapat, ilkSatir, satirlar } from "@/server/db";
+import { sql } from "drizzle-orm";
 import * as ilan from "@/server/servisler/ilan";
 import { teklifVer } from "@/server/servisler/teklif";
 import { bildirimlerim } from "@/server/servisler/bildirim";
@@ -29,7 +30,7 @@ describe("ilan oluşturma", () => {
     expect(await hataKodu(ilan.ilanOlustur(aktor, await ilanGirdisi({ gorseller: [] })))).toBe(
       "DOGRULAMA: En az bir fotoğraf ekle.",
     );
-    const ana = await tekSatir<{ id: number }>("SELECT id FROM kategori WHERE ad = 'Elektronik'");
+    const ana = await ilkSatir<{ id: number }>(sql`SELECT id FROM kategori WHERE ad = 'Elektronik'`);
     expect(await hataKodu(ilan.ilanOlustur(aktor, await ilanGirdisi({ kategoriId: ana!.id })))).toBe(
       'DOGRULAMA: "Elektronik" altında daha ayrıntılı bir kategori seç.',
     );
@@ -83,7 +84,7 @@ describe("ilan yaşam döngüsü", () => {
 
     await teklifVer(alici.aktor, id, { tutar: "200" });
     await ilan.ilanKaldir(sahip.aktor, id);
-    const t = await tekSatir<{ durum: string }>("SELECT durum FROM teklif WHERE ilan_id = $1", [id]);
+    const t = await ilkSatir<{ durum: string }>(sql`SELECT durum FROM teklif WHERE ilan_id = ${id}`);
     expect(t?.durum).toBe("reddedildi");
     expect((await bildirimlerim(alici.aktor))[0]).toMatchObject({ tur: "teklif_red", ilan_id: id });
 
@@ -96,14 +97,14 @@ describe("ilan yaşam döngüsü", () => {
 
   it("alım-satım geçmişi olan ilan silinemez; geçmişsiz ilan silinir", async () => {
     const ayse = await demoAktor("ayse.yilmaz@ogr.siirt.edu.tr");
-    const laptop = await tekSatir<{ id: number }>("SELECT id FROM ilan WHERE baslik LIKE 'Lenovo%'");
+    const laptop = await ilkSatir<{ id: number }>(sql`SELECT id FROM ilan WHERE baslik LIKE 'Lenovo%'`);
     expect(await hataKodu(ilan.ilanSil(ayse, laptop!.id))).toMatch(/^CAKISMA: Bu ilanın alım-satım geçmişi/);
 
     const sahip = await yeniKullanici();
     const { id } = await ilan.ilanOlustur(sahip.aktor, await ilanGirdisi());
     await ilan.ilanSil(sahip.aktor, id);
-    expect(await tekSatir("SELECT 1 FROM ilan WHERE id = $1", [id])).toBeNull();
-    expect(await tekSatir("SELECT 1 FROM ilan_gorseli WHERE ilan_id = $1", [id])).toBeNull();
+    expect(await ilkSatir(sql`SELECT 1 FROM ilan WHERE id = ${id}`)).toBeNull();
+    expect(await ilkSatir(sql`SELECT 1 FROM ilan_gorseli WHERE ilan_id = ${id}`)).toBeNull();
   });
 
   it("yalnızca yönetici engeller; engellenen ilan tekrar yayınlanamaz ve sahibine haber gider", async () => {
@@ -147,7 +148,7 @@ describe("arama ve sayfalama", () => {
   });
 
   it("ana kategori alt kategorileri kapsar; fiyat aralığı ve sıralama çalışır", async () => {
-    const elektronik = await tekSatir<{ id: number }>("SELECT id FROM kategori WHERE ad = 'Elektronik'");
+    const elektronik = await ilkSatir<{ id: number }>(sql`SELECT id FROM kategori WHERE ad = 'Elektronik'`);
     const r = await ilan.ilanAra(null, { uni: "tum", kategori: String(elektronik!.id), sirala: "fiyat_artan" });
     expect(r.ilanlar.length).toBeGreaterThan(0);
     const fiyatlar = r.ilanlar.map((i) => Number(i.fiyat));
@@ -189,7 +190,7 @@ describe("arama ve sayfalama", () => {
   it("askıdaki kullanıcının ilanları listelenmez ve ilan sayfası 404 olur", async () => {
     const satici = await yeniKullanici();
     const { id } = await ilan.ilanOlustur(satici.aktor, await ilanGirdisi({ baslik: "Askı testi ilanı" }));
-    await sorgu("UPDATE kullanici SET aktif_mi = false WHERE id = $1", [satici.aktor.id]);
+    await satirlar(sql`UPDATE kullanici SET aktif_mi = false WHERE id = ${satici.aktor.id}`);
     expect((await ilan.ilanAra(null, { q: "Askı testi", uni: "tum" })).toplam).toBe(0);
     expect(await hataKodu(ilan.ilanGoruntule(null, id))).toBe("BULUNAMADI: İlan bulunamadı.");
   });

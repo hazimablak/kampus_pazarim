@@ -51,8 +51,8 @@ src/
   components/        Arayüz parçaları (ui.tsx, AksiyonFormu, IlanKarti, GorselYukleyici …)
   lib/format.ts      Fiyat/tarih biçimleri, durum etiketleri (istemci + sunucu)
   server/
-    db/              Bağlantı havuzu, parametreli sorgu, transaction
-    depolar/         Veri erişimi (parametreli ham SQL)
+    db/              Drizzle istemcisi (index.ts), şema (sema.ts), transaction
+    depolar/         Veri erişimi (Drizzle ORM; ham SQL hâli `asama-3-ham-sql` etiketinde)
     servisler/       İş kuralı + yetki + transaction + bildirim üretimi
     dogrulama/       zod şemaları
     depolama.ts      Fotoğraf deposu (Vercel Blob / yerel klasör / test belleği)
@@ -64,7 +64,7 @@ tests/
 
 ## Sağlık kontrolü
 
-`GET /api/saglik` → `{"durum":"ok","veritabani":"ok","postgresql":"18.3","tabloSayisi":19}`. Veritabanına
+`GET /api/saglik` → `{"durum":"ok","veritabani":"ok","postgresql":"18.3","tabloSayisi":21}`. Veritabanına
 ulaşılamazsa `503` ve adres/şifre içermeyen bir `neden` cümlesi. `tabloSayisi` 0 ise migration henüz çalışmamıştır.
 
 ## Canlı veritabanı (Neon)

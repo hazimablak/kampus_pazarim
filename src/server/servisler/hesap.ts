@@ -19,7 +19,7 @@ import { gorselleriKaldir } from "@/server/depolama";
 import { dogrula } from "@/server/dogrulama/ortak";
 import { hesapSilSemasi, sifreDegistirSemasi } from "@/server/dogrulama/auth";
 import { sikayetSemasi } from "@/server/dogrulama/pazar";
-import { UygulamaHatasi, pgHatasiCevir } from "@/server/hatalar";
+import { UygulamaHatasi, pgHatasi, pgHatasiCevir } from "@/server/hatalar";
 import { SINIRLAR, kontrolEt, sayVeKontrolEt } from "@/server/hiz-siniri";
 import { sayacArtir } from "@/server/depolar/hiz-siniri";
 
@@ -156,8 +156,7 @@ export async function sikayetEt(
       aciklama: v.aciklama,
     });
   } catch (e) {
-    const h = e as { code?: string };
-    if (h.code === "23503") throw new UygulamaHatasi("BULUNAMADI", "Şikâyet edilecek kayıt bulunamadı.");
+    if (pgHatasi(e)?.code === "23503") throw new UygulamaHatasi("BULUNAMADI", "Şikâyet edilecek kayıt bulunamadı.");
     throw pgHatasiCevir(e);
   }
 }

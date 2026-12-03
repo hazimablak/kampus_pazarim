@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { havuzuKapat, sorgu, tekSatir, transaction } from "@/server/db";
+import { havuzuKapat, ilkSatir, satirlar, transaction } from "@/server/db";
+import { sql } from "drizzle-orm";
 import { genelSayilar, universiteler } from "@/server/depolar/katalog";
 import { pgHatasiCevir } from "@/server/hatalar";
 
@@ -21,22 +22,21 @@ describe("veritabanı altyapısı", () => {
   });
 
   it("parametreli sorguda saldırı metni sadece metin olarak kalır (SQL Injection)", async () => {
-    const satirlar = await sorgu("SELECT id FROM universite WHERE ad = $1", ["' OR 1=1 --"]);
-    expect(satirlar).toHaveLength(0);
+    const sonuc = await satirlar(sql`SELECT id FROM universite WHERE ad = ${"' OR 1=1 --"}`);
+    expect(sonuc).toHaveLength(0);
   });
 
   it("transaction hata olursa her şeyi geri alır", async () => {
     await expect(
       transaction(async (db) => {
-        await sorgu(
-          "INSERT INTO universite (ad, sehir, eposta_alan_adi) VALUES ($1, $2, $3)",
-          ["Deneme Üniversitesi", "Test", "deneme.edu.tr"],
+        await satirlar(
+          sql`INSERT INTO universite (ad, sehir, eposta_alan_adi) VALUES (${"Deneme Üniversitesi"}, ${"Test"}, ${"deneme.edu.tr"})`,
           db,
         );
         throw new Error("bilerek");
       }),
     ).rejects.toThrow("bilerek");
-    const kalan = await tekSatir("SELECT 1 FROM universite WHERE eposta_alan_adi = $1", ["deneme.edu.tr"]);
+    const kalan = await ilkSatir(sql`SELECT 1 FROM universite WHERE eposta_alan_adi = ${"deneme.edu.tr"}`);
     expect(kalan).toBeNull();
   });
 
@@ -44,10 +44,9 @@ describe("veritabanı altyapısı", () => {
     let yakalanan: unknown;
     try {
       await transaction(async (db) => {
-        await sorgu(
-          `INSERT INTO teklif (ilan_id, alici_id, tutar)
+        await satirlar(
+          sql`INSERT INTO teklif (ilan_id, alici_id, tutar)
            SELECT id, satici_id, 100 FROM ilan WHERE durum = 'aktif' LIMIT 1`,
-          [],
           db,
         );
       });

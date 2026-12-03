@@ -1,14 +1,41 @@
 import "server-only";
-import { sorgu, tekSatir, type Istemci } from "@/server/db";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  exists,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  notExists,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import { alias, type SelectedFields } from "drizzle-orm/pg-core";
+import { satirlar, vt, type Istemci } from "@/server/db";
+import * as t from "@/server/db/sema";
 import type { IlanDurumu, UrunDurumu } from "@/lib/format";
 
-// İlan deposu. Tüm sorgular parametreli ($1, $2 …); kullanıcı girdisi SQL metnine hiç eklenmez.
-// Üniversite ilana yazılmaz; satıcının üniversitesinden türetilir (3NF) → JOIN kullanici.
+// İlan deposu (Drizzle). Kullanıcı girdisi hiçbir sorguda SQL metnine eklenmez, bağlı parametre olarak gider.
+// Üniversite ilana yazılmaz; satıcının üniversitesinden türetilir (3NF) → kullanici JOIN'i.
+
+const il = t.ilan;
+const s = t.kullanici; // satıcı
+const u = t.universite;
+const kt = t.kategori;
+const g = t.ilanGorseli;
 
 export type IlanKarti = {
   id: number;
   baslik: string;
-  fiyat: string; // NUMERIC → pg metin döndürür; kayan nokta hatası olmasın
+  fiyat: string; // NUMERIC → metin; kayan nokta hatası olmasın
   urun_durumu: UrunDurumu;
   durum: IlanDurumu;
   olusturma_tarihi: Date;
@@ -17,29 +44,45 @@ export type IlanKarti = {
   kategori_adi: string;
 };
 
-/** Listede gösterilen satır alanları (her listeleme aynı kart bilgisini döndürür) */
-const KART_ALANLARI = `
-  il.id, il.baslik, il.fiyat, il.urun_durumu, il.durum, il.olusturma_tarihi,
-  (SELECT g.url FROM ilan_gorseli g WHERE g.ilan_id = il.id ORDER BY g.sira LIMIT 1) AS kapak_url,
-  u.ad AS universite_adi, kt.ad AS kategori_adi`;
+/** Listede gösterilen kart alanları (her listeleme aynı kart bilgisini döndürür) */
+const KART_ALANLARI = {
+  id: il.id,
+  baslik: il.baslik,
+  fiyat: il.fiyat,
+  urun_durumu: il.urunDurumu,
+  durum: il.durum,
+  olusturma_tarihi: il.olusturmaTarihi,
+  kapak_url: sql<string | null>`(SELECT ${g.url} FROM ${g} WHERE ${g.ilanId} = ${il.id} ORDER BY ${g.sira} LIMIT 1)`,
+  universite_adi: u.ad,
+  kategori_adi: kt.ad,
+};
 
-const KART_KAYNAGI = `
-  FROM ilan il
-  JOIN kullanici  s  ON s.id  = il.satici_id
-  JOIN universite u  ON u.id  = s.universite_id
-  JOIN kategori   kt ON kt.id = il.kategori_id`;
+/** Kart sorgusu: ilan + satıcı + üniversite + kategori; ek alanlar ve ek koşullar çağırana kalır */
+function kartSorgusu<E extends SelectedFields>(ek: E) {
+  return vt()
+    .select({ ...KART_ALANLARI, ...ek })
+    .from(il)
+    .innerJoin(s, eq(s.id, il.saticiId))
+    .innerJoin(u, eq(u.id, s.universiteId))
+    .innerJoin(kt, eq(kt.id, il.kategoriId))
+    .$dynamic();
+}
+
+const favoriSayisi = () => vt().$count(t.favori, eq(t.favori.ilanId, il.id));
+const goruntulenmeSayisi = () => vt().$count(t.ilanGoruntulenme, eq(t.ilanGoruntulenme.ilanId, il.id));
+const gunOnce = (gun: number) => sql`now() - make_interval(days => ${gun})`;
 
 export type Siralama = "yeni" | "fiyat_artan" | "fiyat_azalan";
 
-// Sıralama ifadeleri sabit metinlerdir; kullanıcı yalnızca anahtarı seçer (beyaz liste)
-const SIRALAMA_SQL: Record<Siralama, string> = {
-  yeni: "il.olusturma_tarihi DESC, il.id DESC",
-  fiyat_artan: "il.fiyat ASC, il.id DESC",
-  fiyat_azalan: "il.fiyat DESC, il.id DESC",
+// Sıralama sabit ifadelerdir; kullanıcı yalnızca anahtarı seçer (beyaz liste)
+const SIRALAMA: Record<Siralama, SQL[]> = {
+  yeni: [desc(il.olusturmaTarihi), desc(il.id)],
+  fiyat_artan: [asc(il.fiyat), desc(il.id)],
+  fiyat_azalan: [desc(il.fiyat), desc(il.id)],
 };
 
 export type AramaFiltresi = {
-  aramaKalibi: string | null; // ILIKE kalıbı, servis hazırlar ("%...%")
+  aramaKalibi: string | null; // ILIKE kalıbı, servis hazırlar ("%...%", özel karakterler kaçışlı)
   universiteId: number | null;
   kategoriId: number | null; // ana kategori seçilirse alt kategoriler de dahil
   minFiyat: number | null;
@@ -50,37 +93,48 @@ export type AramaFiltresi = {
   offset: number;
 };
 
-// Arama koşulu tek yerde: hem sayfa sorgusu hem (gerekirse) sayım sorgusu aynı koşulu kullanır
-const ARAMA_KOSULU = `
-  il.durum = 'aktif'
-  AND s.aktif_mi
-  AND ($1::text IS NULL OR il.baslik ILIKE $1 ESCAPE '\\' OR il.aciklama ILIKE $1 ESCAPE '\\')
-  AND ($2::int IS NULL OR s.universite_id = $2)
-  AND ($3::int IS NULL OR il.kategori_id IN (SELECT id FROM kategori WHERE id = $3 OR ust_kategori_id = $3))
-  AND ($4::numeric IS NULL OR il.fiyat >= $4)
-  AND ($5::numeric IS NULL OR il.fiyat <= $5)
-  AND ($6::int IS NULL OR NOT EXISTS (
-        SELECT 1 FROM kullanici_engel e
-         WHERE (e.engelleyen_id = $6 AND e.engellenen_id = il.satici_id)
-            OR (e.engelleyen_id = il.satici_id AND e.engellenen_id = $6)))`;
+/** Arama koşulu tek yerde: hem sayfa sorgusu hem (gerekirse) sayım sorgusu aynı koşulu kullanır */
+function aramaKosulu(f: AramaFiltresi): SQL | undefined {
+  const e = t.kullaniciEngel;
+  return and(
+    eq(il.durum, "aktif"),
+    eq(s.aktifMi, true),
+    f.aramaKalibi ? or(ilike(il.baslik, f.aramaKalibi), ilike(il.aciklama, f.aramaKalibi)) : undefined,
+    f.universiteId !== null ? eq(s.universiteId, f.universiteId) : undefined,
+    f.kategoriId !== null ? or(eq(kt.id, f.kategoriId), eq(kt.ustKategoriId, f.kategoriId)) : undefined,
+    f.minFiyat !== null ? gte(il.fiyat, String(f.minFiyat)) : undefined,
+    f.maxFiyat !== null ? lte(il.fiyat, String(f.maxFiyat)) : undefined,
+    f.izleyenId !== null
+      ? notExists(
+          vt()
+            .select({ bir: sql`1` })
+            .from(e)
+            .where(
+              or(
+                and(eq(e.engelleyenId, f.izleyenId), eq(e.engellenenId, il.saticiId)),
+                and(eq(e.engelleyenId, il.saticiId), eq(e.engellenenId, f.izleyenId)),
+              ),
+            ),
+        )
+      : undefined,
+  );
+}
 
 export async function ilanAra(f: AramaFiltresi): Promise<{ satirlar: IlanKarti[]; toplam: number }> {
-  const parametreler = [f.aramaKalibi, f.universiteId, f.kategoriId, f.minFiyat, f.maxFiyat, f.izleyenId];
   // count(*) OVER (): toplam sonuç sayısı ayrı bir sorgu gerektirmeden aynı sorguda gelir
-  const satirlar = await sorgu<IlanKarti & { toplam: number }>(
-    `SELECT ${KART_ALANLARI}, count(*) OVER ()::int AS toplam
-     ${KART_KAYNAGI}
-     WHERE ${ARAMA_KOSULU}
-     ORDER BY ${SIRALAMA_SQL[f.siralama]}
-     LIMIT $7 OFFSET $8`,
-    [...parametreler, f.limit, f.offset],
-  );
-  if (satirlar.length || f.offset === 0) return { satirlar, toplam: satirlar[0]?.toplam ?? 0 };
-  // Son sayfadan ileri gidilmiş: sayfa boş ama sonuç var olabilir; toplamı ayrıca say
-  const sayim = await tekSatir<{ toplam: number }>(
-    `SELECT count(*)::int AS toplam ${KART_KAYNAGI} WHERE ${ARAMA_KOSULU}`,
-    parametreler,
-  );
+  const sayfa = await kartSorgusu({ toplam: sql<number>`count(*) OVER ()`.mapWith(Number) })
+    .where(aramaKosulu(f))
+    .orderBy(...SIRALAMA[f.siralama])
+    .limit(f.limit)
+    .offset(f.offset);
+  if (sayfa.length || f.offset === 0) return { satirlar: sayfa, toplam: sayfa[0]?.toplam ?? 0 };
+  // Son sayfadan ileri gidilmiş: sayfa boş ama sonuç olabilir; toplamı ayrıca say
+  const [sayim] = await vt()
+    .select({ toplam: count() })
+    .from(il)
+    .innerJoin(s, eq(s.id, il.saticiId))
+    .innerJoin(kt, eq(kt.id, il.kategoriId))
+    .where(aramaKosulu(f));
   return { satirlar: [], toplam: sayim?.toplam ?? 0 };
 }
 
@@ -113,37 +167,64 @@ export type IlanDetayi = {
   gorseller: string[];
 };
 
-export function ilanDetayi(id: number, istemci?: Istemci): Promise<IlanDetayi | null> {
-  return tekSatir<IlanDetayi>(
-    `SELECT il.id, il.satici_id, il.kategori_id, il.baslik, il.aciklama, il.fiyat, il.urun_durumu, il.durum,
-            il.olusturma_tarihi, il.guncelleme_tarihi,
-            kt.ad AS kategori_adi, kt.ust_kategori_id, ust.ad AS ust_kategori_adi,
-            s.ad_soyad AS satici_ad, s.aktif_mi AS satici_aktif, s.olusturma_tarihi AS satici_uyelik,
-            u.id AS universite_id, u.ad AS universite_adi, u.eposta_alan_adi,
-            s.ogrenci_dogrulama_tarihi IS NOT NULL AS satici_ogrenci_dogrulandi,
-            p.ortalama_puan, p.degerlendirme_sayisi::int,
-            (SELECT count(*)::int FROM ilan x WHERE x.satici_id = il.satici_id AND x.durum = 'satildi') AS tamamlanan_satis,
-            (SELECT count(*)::int FROM favori f WHERE f.ilan_id = il.id) AS favori_sayisi,
-            (SELECT count(*)::int FROM ilan_goruntulenme g WHERE g.ilan_id = il.id) AS goruntulenme_sayisi,
-            COALESCE((SELECT array_agg(g.url ORDER BY g.sira) FROM ilan_gorseli g WHERE g.ilan_id = il.id), '{}') AS gorseller
-       FROM ilan il
-       JOIN kullanici  s   ON s.id  = il.satici_id
-       JOIN universite u   ON u.id  = s.universite_id
-       JOIN kategori   kt  ON kt.id = il.kategori_id
-       LEFT JOIN kategori ust ON ust.id = kt.ust_kategori_id
-       JOIN v_kullanici_puan p ON p.kullanici_id = s.id
-      WHERE il.id = $1`,
-    [id],
-    istemci,
-  );
+export async function ilanDetayi(id: number, istemci: Istemci = vt()): Promise<IlanDetayi | null> {
+  const ust = alias(t.kategori, "ust");
+  const p = t.vKullaniciPuan;
+  const [d] = await istemci
+    .select({
+      id: il.id,
+      satici_id: il.saticiId,
+      kategori_id: il.kategoriId,
+      baslik: il.baslik,
+      aciklama: il.aciklama,
+      fiyat: il.fiyat,
+      urun_durumu: il.urunDurumu,
+      durum: il.durum,
+      olusturma_tarihi: il.olusturmaTarihi,
+      guncelleme_tarihi: il.guncellemeTarihi,
+      kategori_adi: kt.ad,
+      ust_kategori_id: kt.ustKategoriId,
+      ust_kategori_adi: ust.ad,
+      satici_ad: s.adSoyad,
+      satici_aktif: s.aktifMi,
+      satici_uyelik: s.olusturmaTarihi,
+      universite_id: u.id,
+      universite_adi: u.ad,
+      eposta_alan_adi: u.epostaAlanAdi,
+      satici_ogrenci_dogrulandi: sql<boolean>`${s.ogrenciDogrulamaTarihi} IS NOT NULL`,
+      ortalama_puan: p.ortalamaPuan,
+      degerlendirme_sayisi: p.degerlendirmeSayisi,
+      // Satıcının satılmış ilanları: aynı tablonun alt sorgusu, iç tabloya ayrı ad (x)
+      tamamlanan_satis:
+        sql<number>`(SELECT count(*) FROM ilan AS x WHERE x.satici_id = ${il.saticiId} AND x.durum = 'satildi')`.mapWith(
+          Number,
+        ),
+      favori_sayisi: favoriSayisi(),
+      goruntulenme_sayisi: goruntulenmeSayisi(),
+      gorseller: sql<string[]>`COALESCE((SELECT array_agg(${g.url} ORDER BY ${g.sira}) FROM ${g}
+                                          WHERE ${g.ilanId} = ${il.id}), '{}')`,
+    })
+    .from(il)
+    .innerJoin(s, eq(s.id, il.saticiId))
+    .innerJoin(u, eq(u.id, s.universiteId))
+    .innerJoin(kt, eq(kt.id, il.kategoriId))
+    .leftJoin(ust, eq(ust.id, kt.ustKategoriId))
+    .innerJoin(p, eq(p.kullaniciId, s.id))
+    .where(eq(il.id, id));
+  return d ?? null;
 }
 
 /** Durum ve sahiplik kontrolü için ilan satırını kilitler (aynı ilanda eşzamanlı değişiklik sırayla işlensin) */
-export function ilanKilitle(
+export async function ilanKilitle(
   id: number,
   istemci: Istemci,
 ): Promise<{ id: number; satici_id: number; durum: IlanDurumu } | null> {
-  return tekSatir(`SELECT id, satici_id, durum FROM ilan WHERE id = $1 FOR UPDATE`, [id], istemci);
+  const [k] = await istemci
+    .select({ id: il.id, satici_id: il.saticiId, durum: il.durum })
+    .from(il)
+    .where(eq(il.id, id))
+    .for("update");
+  return k ?? null;
 }
 
 export type IlanGirdisi = {
@@ -154,104 +235,122 @@ export type IlanGirdisi = {
   urunDurumu: UrunDurumu;
 };
 
+const ilanDegerleri = (v: IlanGirdisi) => ({
+  kategoriId: v.kategoriId,
+  baslik: v.baslik,
+  aciklama: v.aciklama,
+  fiyat: String(v.fiyat),
+  urunDurumu: v.urunDurumu,
+});
+
 export async function ilanEkle(saticiId: number, v: IlanGirdisi, istemci: Istemci): Promise<number> {
-  const s = await tekSatir<{ id: number }>(
-    `INSERT INTO ilan (satici_id, kategori_id, baslik, aciklama, fiyat, urun_durumu)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [saticiId, v.kategoriId, v.baslik, v.aciklama, v.fiyat, v.urunDurumu],
-    istemci,
-  );
-  return s!.id;
+  const [k] = await istemci
+    .insert(il)
+    .values({ saticiId, ...ilanDegerleri(v) })
+    .returning({ id: il.id });
+  return k!.id;
 }
 
 /** Sahiplik ve "aktif" koşulu WHERE içinde: servis kontrol etse bile ikinci savunma hattı */
 export async function ilanGuncelle(id: number, saticiId: number, v: IlanGirdisi, istemci: Istemci): Promise<boolean> {
-  const s = await sorgu(
-    `UPDATE ilan SET kategori_id = $3, baslik = $4, aciklama = $5, fiyat = $6, urun_durumu = $7
-      WHERE id = $1 AND satici_id = $2 AND durum = 'aktif'
-      RETURNING id`,
-    [id, saticiId, v.kategoriId, v.baslik, v.aciklama, v.fiyat, v.urunDurumu],
-    istemci,
-  );
-  return s.length > 0;
+  const k = await istemci
+    .update(il)
+    .set(ilanDegerleri(v))
+    .where(and(eq(il.id, id), eq(il.saticiId, saticiId), eq(il.durum, "aktif")))
+    .returning({ id: il.id });
+  return k.length > 0;
 }
 
 export async function gorselleriYaz(ilanId: number, urller: string[], istemci: Istemci): Promise<void> {
-  // Tek sorguda tüm görseller: unnest ile dizi → satırlar, sıra 1'den başlar
-  await sorgu(
-    `INSERT INTO ilan_gorseli (ilan_id, url, sira)
-     SELECT $1, url, sira::smallint FROM unnest($2::text[]) WITH ORDINALITY AS g(url, sira)`,
-    [ilanId, urller],
-    istemci,
-  );
+  if (!urller.length) return;
+  // Tek sorguda tüm görseller; sıra 1'den başlar
+  await istemci.insert(g).values(urller.map((url, i) => ({ ilanId, url, sira: i + 1 })));
 }
 
 /** İlanın görsellerini siler, silinen adresleri döndürür (dosya deposundan da silinsin diye) */
 export async function gorselleriSil(ilanId: number, istemci: Istemci): Promise<string[]> {
-  const s = await sorgu<{ url: string }>(
-    `DELETE FROM ilan_gorseli WHERE ilan_id = $1 RETURNING url`,
-    [ilanId],
-    istemci,
-  );
-  return s.map((r) => r.url);
+  const k = await istemci.delete(g).where(eq(g.ilanId, ilanId)).returning({ url: g.url });
+  return k.map((r) => r.url);
 }
 
 export async function ilanSil(id: number, saticiId: number, istemci: Istemci): Promise<boolean> {
-  const s = await sorgu(`DELETE FROM ilan WHERE id = $1 AND satici_id = $2 RETURNING id`, [id, saticiId], istemci);
-  return s.length > 0;
+  const k = await istemci
+    .delete(il)
+    .where(and(eq(il.id, id), eq(il.saticiId, saticiId)))
+    .returning({ id: il.id });
+  return k.length > 0;
 }
 
 export async function ilanDurumuYaz(id: number, durum: IlanDurumu, istemci: Istemci): Promise<void> {
-  await sorgu(`UPDATE ilan SET durum = $2 WHERE id = $1`, [id, durum], istemci);
+  await istemci.update(il).set({ durum }).where(eq(il.id, id));
 }
 
-export async function islemGecmisiVarMi(ilanId: number, istemci?: Istemci): Promise<boolean> {
-  return !!(await tekSatir(
-    `SELECT 1 FROM islem i JOIN teklif t ON t.id = i.teklif_id WHERE t.ilan_id = $1 LIMIT 1`,
-    [ilanId],
-    istemci,
-  ));
+/** Bu ilanın teklifinden doğmuş bir alım-satım işlemi var mı */
+const islemGecmisi = (ilanId: typeof il.id) =>
+  vt()
+    .select({ bir: sql`1` })
+    .from(t.islem)
+    .innerJoin(t.teklif, eq(t.teklif.id, t.islem.teklifId))
+    .where(eq(t.teklif.ilanId, ilanId));
+
+export async function islemGecmisiVarMi(ilanId: number, istemci: Istemci = vt()): Promise<boolean> {
+  const k = await istemci
+    .select({ bir: sql`1` })
+    .from(t.islem)
+    .innerJoin(t.teklif, eq(t.teklif.id, t.islem.teklifId))
+    .where(eq(t.teklif.ilanId, ilanId))
+    .limit(1);
+  return k.length > 0;
 }
 
 export type SaticiIlani = IlanKarti & { bekleyen_teklif: number; favori_sayisi: number; goruntulenme_sayisi: number };
 
 /** Hesabım → İlanlarım: sahibinin tüm ilanları, durum fark etmeksizin */
 export function saticininIlanlari(saticiId: number): Promise<SaticiIlani[]> {
-  return sorgu<SaticiIlani>(
-    `SELECT ${KART_ALANLARI},
-            (SELECT count(*)::int FROM teklif t WHERE t.ilan_id = il.id AND t.durum = 'beklemede') AS bekleyen_teklif,
-            (SELECT count(*)::int FROM favori f WHERE f.ilan_id = il.id) AS favori_sayisi,
-            (SELECT count(*)::int FROM ilan_goruntulenme g WHERE g.ilan_id = il.id) AS goruntulenme_sayisi
-     ${KART_KAYNAGI}
-     WHERE il.satici_id = $1
-     ORDER BY CASE il.durum WHEN 'aktif' THEN 0 WHEN 'rezerve' THEN 1 WHEN 'kaldirildi' THEN 2 ELSE 3 END,
-              il.olusturma_tarihi DESC`,
-    [saticiId],
-  );
+  return kartSorgusu({
+    bekleyen_teklif: vt().$count(t.teklif, and(eq(t.teklif.ilanId, il.id), eq(t.teklif.durum, "beklemede"))),
+    favori_sayisi: favoriSayisi(),
+    goruntulenme_sayisi: goruntulenmeSayisi(),
+  })
+    .where(eq(il.saticiId, saticiId))
+    .orderBy(
+      sql`CASE ${il.durum} WHEN 'aktif' THEN 0 WHEN 'rezerve' THEN 1 WHEN 'kaldirildi' THEN 2 ELSE 3 END`,
+      desc(il.olusturmaTarihi),
+    );
 }
 
 /** Herkese açık profil: kullanıcının satıştaki ilanları */
 export function aktifIlanlari(saticiId: number, limit = 24): Promise<IlanKarti[]> {
-  return sorgu<IlanKarti>(
-    `SELECT ${KART_ALANLARI} ${KART_KAYNAGI}
-      WHERE il.satici_id = $1 AND il.durum = 'aktif'
-      ORDER BY il.olusturma_tarihi DESC
-      LIMIT $2`,
-    [saticiId, limit],
-  );
+  return kartSorgusu({})
+    .where(and(eq(il.saticiId, saticiId), eq(il.durum, "aktif")))
+    .orderBy(desc(il.olusturmaTarihi))
+    .limit(limit);
 }
 
 /** Görüntülenme (tekilleştirilmiş): aynı kişi aynı ilana 30 dakika içinde ikinci kez sayılmaz */
-export async function goruntulenmeYaz(ilanId: number, kullaniciId: number | null, ziyaretciId: string | null) {
-  await sorgu(
-    `INSERT INTO ilan_goruntulenme (ilan_id, kullanici_id, ziyaretci_id)
-     SELECT $1, $2, $3
-      WHERE NOT EXISTS (
-            SELECT 1 FROM ilan_goruntulenme g
-             WHERE g.ilan_id = $1
-               AND g.zaman > now() - interval '30 minutes'
-               AND (($2::int IS NOT NULL AND g.kullanici_id = $2) OR ($3::uuid IS NOT NULL AND g.ziyaretci_id = $3)))`,
-    [ilanId, kullaniciId, ziyaretciId],
+export async function goruntulenmeYaz(
+  ilanId: number,
+  kullaniciId: number | null,
+  ziyaretciId: string | null,
+): Promise<void> {
+  const gr = t.ilanGoruntulenme;
+  const ayniKisi = or(
+    kullaniciId !== null ? eq(gr.kullaniciId, kullaniciId) : undefined,
+    ziyaretciId !== null ? eq(gr.ziyaretciId, ziyaretciId) : undefined,
+  );
+  if (!ayniKisi) {
+    await vt().insert(gr).values({ ilanId });
+    return;
+  }
+  const yakinZamanda = vt()
+    .select({ bir: sql`1` })
+    .from(gr)
+    .where(and(eq(gr.ilanId, ilanId), gt(gr.zaman, sql`now() - interval '30 minutes'`), ayniKisi));
+  // Kontrol ve ekleme tek sorguda (INSERT … SELECT … WHERE NOT EXISTS): iki istek arasına başka kayıt giremez
+  await satirlar(
+    sql`INSERT INTO ${gr} (${sql.identifier(gr.ilanId.name)}, ${sql.identifier(gr.kullaniciId.name)}, ${sql.identifier(gr.ziyaretciId.name)})
+        SELECT ${ilanId}::int, ${kullaniciId}::int, ${ziyaretciId}::uuid
+         WHERE NOT EXISTS (${yakinZamanda})`,
   );
 }
 
@@ -259,42 +358,40 @@ export async function goruntulenmeYaz(ilanId: number, kullaniciId: number | null
 
 export async function favoriEkle(kullaniciId: number, ilanId: number): Promise<void> {
   // İdempotent: zaten varsa sessizce geç (iki sekmeden aynı anda basılabilir)
-  await sorgu(`INSERT INTO favori (kullanici_id, ilan_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
-    kullaniciId,
-    ilanId,
-  ]);
+  await vt().insert(t.favori).values({ kullaniciId, ilanId }).onConflictDoNothing();
 }
 
 export async function favoriCikar(kullaniciId: number, ilanId: number): Promise<void> {
-  await sorgu(`DELETE FROM favori WHERE kullanici_id = $1 AND ilan_id = $2`, [kullaniciId, ilanId]);
+  await vt()
+    .delete(t.favori)
+    .where(and(eq(t.favori.kullaniciId, kullaniciId), eq(t.favori.ilanId, ilanId)));
 }
 
 export async function favorideMi(kullaniciId: number, ilanId: number): Promise<boolean> {
-  return !!(await tekSatir(`SELECT 1 FROM favori WHERE kullanici_id = $1 AND ilan_id = $2`, [kullaniciId, ilanId]));
+  return (await vt().$count(t.favori, and(eq(t.favori.kullaniciId, kullaniciId), eq(t.favori.ilanId, ilanId)))) > 0;
 }
 
 /** Listede kalp işaretlerini tek sorguda doldurmak için */
 export async function favoriIlanIdleri(kullaniciId: number, ilanIdleri: number[]): Promise<Set<number>> {
   if (!ilanIdleri.length) return new Set();
-  const s = await sorgu<{ ilan_id: number }>(
-    `SELECT ilan_id FROM favori WHERE kullanici_id = $1 AND ilan_id = ANY($2::int[])`,
-    [kullaniciId, ilanIdleri],
-  );
-  return new Set(s.map((r) => r.ilan_id));
+  const k = await vt()
+    .select({ ilan_id: t.favori.ilanId })
+    .from(t.favori)
+    .where(and(eq(t.favori.kullaniciId, kullaniciId), inArray(t.favori.ilanId, ilanIdleri)));
+  return new Set(k.map((r) => r.ilan_id));
 }
 
 export function favoriler(kullaniciId: number): Promise<(IlanKarti & { eklenme_tarihi: Date })[]> {
-  return sorgu(
-    `SELECT ${KART_ALANLARI}, f.eklenme_tarihi
-       FROM favori f
-       JOIN ilan il ON il.id = f.ilan_id
-       JOIN kullanici  s  ON s.id  = il.satici_id
-       JOIN universite u  ON u.id  = s.universite_id
-       JOIN kategori   kt ON kt.id = il.kategori_id
-      WHERE f.kullanici_id = $1 AND il.durum NOT IN ('engellendi', 'kaldirildi') AND s.aktif_mi
-      ORDER BY f.eklenme_tarihi DESC`,
-    [kullaniciId],
-  );
+  return kartSorgusu({ eklenme_tarihi: t.favori.eklenmeTarihi })
+    .innerJoin(t.favori, eq(t.favori.ilanId, il.id))
+    .where(
+      and(
+        eq(t.favori.kullaniciId, kullaniciId),
+        notInArray(il.durum, ["engellendi", "kaldirildi"]),
+        eq(s.aktifMi, true),
+      ),
+    )
+    .orderBy(desc(t.favori.eklenmeTarihi));
 }
 
 // ---------------------------------------------------------------- İstatistik (ekstra puan)
@@ -303,22 +400,25 @@ export type PopulerIlan = IlanKarti & { goruntulenme: number; favori: number };
 
 /** Son N günde en çok tekil görüntülenen aktif ilanlar; eşitlikte favori sayısı */
 export function populerIlanlar(universiteId: number | null, gun: number, limit: number): Promise<PopulerIlan[]> {
-  return sorgu<PopulerIlan>(
-    `SELECT ${KART_ALANLARI}, gr.sayi AS goruntulenme,
-            (SELECT count(*)::int FROM favori f WHERE f.ilan_id = il.id) AS favori
-       FROM (SELECT ilan_id, count(*)::int AS sayi
-               FROM ilan_goruntulenme
-              WHERE zaman > now() - make_interval(days => $2)
-              GROUP BY ilan_id) gr
-       JOIN ilan il ON il.id = gr.ilan_id
-       JOIN kullanici  s  ON s.id  = il.satici_id
-       JOIN universite u  ON u.id  = s.universite_id
-       JOIN kategori   kt ON kt.id = il.kategori_id
-      WHERE il.durum = 'aktif' AND s.aktif_mi AND ($1::int IS NULL OR s.universite_id = $1)
-      ORDER BY gr.sayi DESC, favori DESC, il.id DESC
-      LIMIT $3`,
-    [universiteId, gun, limit],
-  );
+  const gr = t.ilanGoruntulenme;
+  const son = vt()
+    .select({ ilanId: gr.ilanId, sayi: count().as("sayi") })
+    .from(gr)
+    .where(gt(gr.zaman, gunOnce(gun)))
+    .groupBy(gr.ilanId)
+    .as("gr");
+  const favori = favoriSayisi();
+  return kartSorgusu({ goruntulenme: sql<number>`${son.sayi}`.mapWith(Number), favori })
+    .innerJoin(son, eq(son.ilanId, il.id))
+    .where(
+      and(
+        eq(il.durum, "aktif"),
+        eq(s.aktifMi, true),
+        universiteId !== null ? eq(s.universiteId, universiteId) : undefined,
+      ),
+    )
+    .orderBy(desc(son.sayi), desc(favori), desc(il.id))
+    .limit(limit);
 }
 
 export type TrendKategori = {
@@ -332,23 +432,27 @@ export type TrendKategori = {
 
 /** Üniversite bazında trend ANA kategoriler: son N gün tekil görüntülenme (GROUP BY üniversite + ana kategori) */
 export function trendKategoriler(universiteId: number | null, gun: number): Promise<TrendKategori[]> {
-  return sorgu<TrendKategori>(
-    `SELECT u.id AS universite_id, u.ad AS universite_adi,
-            ana.id AS kategori_id, ana.ad AS kategori_adi,
-            count(g.id)::int AS goruntulenme,
-            count(DISTINCT il.id)::int AS ilan_sayisi
-       FROM ilan_goruntulenme g
-       JOIN ilan il       ON il.id = g.ilan_id
-       JOIN kullanici s   ON s.id  = il.satici_id
-       JOIN universite u  ON u.id  = s.universite_id
-       JOIN kategori kt   ON kt.id = il.kategori_id
-       JOIN kategori ana  ON ana.id = COALESCE(kt.ust_kategori_id, kt.id)
-      WHERE g.zaman > now() - make_interval(days => $2)
-        AND ($1::int IS NULL OR u.id = $1)
-      GROUP BY u.id, u.ad, ana.id, ana.ad
-      ORDER BY u.ad, goruntulenme DESC`,
-    [universiteId, gun],
-  );
+  const gr = t.ilanGoruntulenme;
+  const ana = alias(t.kategori, "ana");
+  const goruntulenme = count(gr.id);
+  return vt()
+    .select({
+      universite_id: u.id,
+      universite_adi: u.ad,
+      kategori_id: ana.id,
+      kategori_adi: ana.ad,
+      goruntulenme,
+      ilan_sayisi: countDistinct(il.id),
+    })
+    .from(gr)
+    .innerJoin(il, eq(il.id, gr.ilanId))
+    .innerJoin(s, eq(s.id, il.saticiId))
+    .innerJoin(u, eq(u.id, s.universiteId))
+    .innerJoin(kt, eq(kt.id, il.kategoriId))
+    .innerJoin(ana, eq(ana.id, sql`COALESCE(${kt.ustKategoriId}, ${kt.id})`))
+    .where(and(gt(gr.zaman, gunOnce(gun)), universiteId !== null ? eq(u.id, universiteId) : undefined))
+    .groupBy(u.id, u.ad, ana.id, ana.ad)
+    .orderBy(asc(u.ad), desc(goruntulenme));
 }
 
 /** Hesap silme: kullanıcının tüm ilanlarını kilitler; alım-satım geçmişi olup olmadığıyla birlikte */
@@ -356,13 +460,10 @@ export function saticininIlanlariniKilitle(
   saticiId: number,
   istemci: Istemci,
 ): Promise<{ id: number; durum: IlanDurumu; gecmis: boolean }[]> {
-  return sorgu(
-    `SELECT il.id, il.durum,
-            EXISTS (SELECT 1 FROM teklif t JOIN islem i ON i.teklif_id = t.id WHERE t.ilan_id = il.id) AS gecmis
-       FROM ilan il WHERE il.satici_id = $1
-      ORDER BY il.id
-      FOR UPDATE OF il`,
-    [saticiId],
-    istemci,
-  );
+  return istemci
+    .select({ id: il.id, durum: il.durum, gecmis: sql<boolean>`${exists(islemGecmisi(il.id))}` })
+    .from(il)
+    .where(eq(il.saticiId, saticiId))
+    .orderBy(asc(il.id))
+    .for("update", { of: il });
 }

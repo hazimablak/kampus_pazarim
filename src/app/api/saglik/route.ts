@@ -1,16 +1,18 @@
 // GET /api/saglik — uygulama ve veritabanı ayakta mı? (Vercel önizlemesinde ilk kontrol)
 import { NextResponse } from "next/server";
-import { tekSatir } from "@/server/db";
+import { ilkSatir } from "@/server/db";
+import { sql } from "drizzle-orm";
 import { baglantiHatasiNedeni } from "@/server/db/teshis";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const satir = await tekSatir<{ surum: string; tablo: number }>(
-      `SELECT current_setting('server_version') AS surum,
-              (SELECT count(*)::int FROM information_schema.tables WHERE table_schema = 'public') AS tablo`,
-    );
+    const satir = await ilkSatir<{
+      surum: string;
+      tablo: number;
+    }>(sql`SELECT current_setting('server_version') AS surum,
+              (SELECT count(*)::int FROM information_schema.tables WHERE table_schema = 'public') AS tablo`);
     return NextResponse.json({
       durum: "ok",
       veritabani: "ok",
