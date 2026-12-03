@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { aktifKullanici } from "@/server/auth/istek";
-import { universiteler } from "@/server/depolar/katalog";
+import { kayitUniversiteleri } from "@/server/servisler/auth";
 import { kayitAksiyon } from "@/app/actions/auth";
 import { AksiyonFormu, Alan, GonderButonu } from "@/components/AksiyonFormu";
 import { girdiSinifi } from "@/components/stiller";
@@ -10,7 +10,7 @@ export const metadata = { title: "Kayıt ol" };
 
 export default async function KayitSayfasi() {
   if (await aktifKullanici()) redirect("/");
-  const unis = await universiteler();
+  const unis = await kayitUniversiteleri();
 
   return (
     <div className="mx-auto max-w-sm rounded-2xl border border-stone-200 bg-white p-6">

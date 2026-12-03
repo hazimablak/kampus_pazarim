@@ -1,7 +1,7 @@
 import "server-only";
 import { Pool, type QueryResultRow } from "pg";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { sql, type SQL } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import * as sema from "./sema";
 
 // Veritabanı bağlantısı — Aşama 5: Drizzle ORM (node-postgres sürücüsü üzerinde).
@@ -52,37 +52,6 @@ export async function satirlar<T extends QueryResultRow>(sorgu: SQL, istemci: Is
 export async function ilkSatir<T extends QueryResultRow>(sorgu: SQL, istemci: Istemci = vt()): Promise<T | null> {
   return (await satirlar<T>(sorgu, istemci))[0] ?? null;
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// GEÇİŞ KÖPRÜSÜ (Faz 4 sırasında; son depo da taşınınca silinir).
-// Aşama 3'ün "$1, $2" yazımlı ham SQL'ini Drizzle istemcisi üzerinden çalıştırır: depolar birer birer taşınırken
-// taşınmış ve taşınmamış depolar aynı transaction'ı paylaşabilsin. Değerler yine bağlı parametre olarak gider.
-function hamSqlDen(metin: string, parametreler: unknown[]): SQL {
-  const parcalar = metin.split(/\$(\d+)/);
-  const sonuc = sql.empty();
-  parcalar.forEach((p, i) => {
-    // sql.param: dizi değerler de tek parametre kalsın ("= ANY($2::int[])"); Drizzle aksi halde diziyi listeye açar
-    sonuc.append(i % 2 === 0 ? sql.raw(p) : sql`${sql.param(parametreler[Number(p) - 1])}`);
-  });
-  return sonuc;
-}
-
-export async function sorgu<T extends QueryResultRow>(
-  metin: string,
-  parametreler: unknown[] = [],
-  istemci: Istemci = vt(),
-): Promise<T[]> {
-  return satirlar<T>(hamSqlDen(metin, parametreler), istemci);
-}
-
-export async function tekSatir<T extends QueryResultRow>(
-  metin: string,
-  parametreler: unknown[] = [],
-  istemci: Istemci = vt(),
-): Promise<T | null> {
-  return (await sorgu<T>(metin, parametreler, istemci))[0] ?? null;
-}
-// ---------------------------------------------------------------------------------------------------------------
 
 /** Testlerde ve kapanışta havuzu kapatmak için */
 export async function havuzuKapat(): Promise<void> {

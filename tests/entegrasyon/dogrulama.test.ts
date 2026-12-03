@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { havuzuKapat, sorgu, tekSatir } from "@/server/db";
+import { havuzuKapat, ilkSatir, satirlar } from "@/server/db";
+import { sql } from "drizzle-orm";
 import { bellektekiEpostalar } from "@/server/eposta";
 import { girisYap, oturumuCoz } from "@/server/servisler/auth";
 import * as d from "@/server/servisler/dogrulama";
@@ -65,9 +66,8 @@ describe("kayıt sonrası e-posta doğrulama", () => {
   it("süresi dolan kod geçmez; biçimsiz kod doğrulamaya takılır", async () => {
     const eposta = gmail();
     const k = await dogrulanmamisKullanici(eposta);
-    await sorgu(
-      "UPDATE dogrulama_kodu SET olusturma_tarihi = now() - interval '20 minutes', son_kullanma = now() - interval '5 minutes' WHERE kullanici_id = $1",
-      [k.aktor.id],
+    await satirlar(
+      sql`UPDATE dogrulama_kodu SET olusturma_tarihi = now() - interval '20 minutes', son_kullanma = now() - interval '5 minutes' WHERE kullanici_id = ${k.aktor.id}`,
     );
     expect(await hataKodu(d.epostaDogrula(k.aktor, { kod: sonKod(eposta) }))).toMatch(/süresi dolmuş/);
     expect(await hataKodu(d.epostaDogrula(k.aktor, { kod: "12ab" }))).toBe("DOGRULAMA: Kod 6 haneli bir sayı olmalı.");
@@ -76,9 +76,9 @@ describe("kayıt sonrası e-posta doğrulama", () => {
   it("kod veritabanında açık değil, özet olarak saklanır", async () => {
     const eposta = gmail();
     const k = await dogrulanmamisKullanici(eposta);
-    const s = await tekSatir<{ kod_hash: string }>("SELECT kod_hash FROM dogrulama_kodu WHERE kullanici_id = $1", [
-      k.aktor.id,
-    ]);
+    const s = await ilkSatir<{ kod_hash: string }>(
+      sql`SELECT kod_hash FROM dogrulama_kodu WHERE kullanici_id = ${k.aktor.id}`,
+    );
     expect(s?.kod_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(s?.kod_hash).not.toContain(sonKod(eposta));
   });

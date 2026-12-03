@@ -3,11 +3,18 @@ import "server-only";
 // Bağlantı hatasının NEDENİNİ, adresi ve şifreyi sızdırmadan anlaşılır bir cümleye çevirir.
 // Kurulum sırasında (Vercel ortam değişkenleri, Neon adresi) neyin yanlış olduğunu görmek için.
 
-type BaglantiHatasi = { code?: string; message?: string };
+type BaglantiHatasi = { code?: string; message?: string; cause?: unknown };
+
+/** Drizzle sürücü hatasını DrizzleQueryError içine sarar: asıl hata (kodlu olan) cause zincirindedir */
+function asilHata(hata: unknown): BaglantiHatasi {
+  let h = (hata ?? {}) as BaglantiHatasi;
+  for (let i = 0; i < 5 && !h.code && h.cause; i++) h = h.cause as BaglantiHatasi;
+  return h.code ? h : ((hata ?? {}) as BaglantiHatasi);
+}
 
 export function baglantiHatasiNedeni(hata: unknown, adresTanimliMi: boolean): string {
   if (!adresTanimliMi) return "DATABASE_URL tanımlı değil (Vercel'de değişkeni ekleyip Redeploy et).";
-  const h = (hata ?? {}) as BaglantiHatasi;
+  const h = asilHata(hata);
   const mesaj = h.message ?? "";
   switch (h.code) {
     case "ENOTFOUND":

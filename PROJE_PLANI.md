@@ -80,7 +80,9 @@ Depo: `Desktop\Software\kampus_pazarim` (git, `main` dalı)
 | DB kural testleri (`db/testler/01_kurallar.sql`) | ✅ Bitti | Her CHECK/UNIQUE/trigger/fonksiyon kuralı kırılmaya çalışılır, doğru SQLSTATE beklenir |
 | Kapsam belgesi, ER diyagramı (`docs/`) | ❌ Yok | Şemadan üretilecek |
 | Next.js iskeleti, sunucu temeli, testler, CI | ✅ Bitti (Faz 1, 2 Aralık 2026) | Next.js 15.5.29 + React 19.1.10 (güvenlik yamalı), Tailwind 4, ham SQL katmanı (`src/server/db`), hata modeli, `/api/saglik`, Vitest, GitHub Actions (`postgres:18`) |
-| Kimlik, ilan, teklif, işlem, admin, API, ORM, deployment | ❌ Yok | Fazlara göre (§12, 2 Aralık sırası) |
+| Kimlik, pazaryeri, doğrulama, deployment | ✅ Bitti (Faz 2–3b) | Vercel + Neon 18 + Blob + Resend canlıda |
+| ORM geçişi (Drizzle) | ✅ Bitti (Faz 4, 3 Aralık 2026) | `docs/orm-gecisi.md`; `asama-3-ham-sql` etiketi ham SQL hâlini saklar |
+| REST API, Postman, API testleri | ⏳ Faz 5 | §8 |
 
 ### 2.1 Eski koddaki teknik borçlar (yeni kodda baştan doğru yapılacak)
 
@@ -665,8 +667,9 @@ Her faz ayrı bir git dalında (`faz-1-altyapi` …) yapılır. Faz bitince CI y
 > |---|---|---|---|
 > | 1 | Next.js iskeleti, ham SQL katmanı, hata modeli, Vitest, CI, Vercel ayarı | altyapı | ✅ |
 > | 2 | Kimlik: DB oturumu, kayıt/giriş/çıkış, roller, hız sınırı, güvenlik başlıkları; canlı DB için tek tıkla migration iş akışı | Aşama 4 | ✅ |
-> | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, şifre değiştirme, admin (kullanıcı askıya alınca tüm oturumları silinir), trendler | Aşama 3 | ✅ (PR bekliyor) |
-> | 4 | ORM geçişi: depolar → Drizzle | Aşama 5 | |
+> | 3 | Pazaryeri (ham SQL): ilan + görsel yükleme, arama/sayfalama, favori, teklif/işlem/değerlendirme, profil, bildirim, şikâyet/engelleme, hesap silme, şifre değiştirme, admin (kullanıcı askıya alınca tüm oturumları silinir), trendler | Aşama 3 | ✅ |
+> | 3b | E-posta + öğrenci doğrulaması, şifre sıfırlama, yönetici atama iş akışı | Aşama 4 | ✅ |
+> | 4 | ORM geçişi: depolar → Drizzle (4 commit; servisler ve sayfalar değişmedi) | Aşama 5 | ✅ |
 > | 5 | REST API tamamlama, Postman koleksiyonu, API testleri | Aşama 5 | |
 > | 6 | Yayın (Vercel + Neon 18 + Blob), PWA → Google Play, final sunum | Aşama 6 | |
 
@@ -707,6 +710,21 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - Gönderim: Resend HTTP API; yerelde konsol, testte bellek.
 - Admin hesabı kişisel/şirket adresiyle açılır (mezuniyette okul maili kapanabilir); yönetici için öğrenci doğrulaması
   yalnızca kendisi ilan/teklif verecekse gerekir.
+
+### Faz 4 kararları (3 Aralık 2026)
+
+- **Şema kaynağı migration'lardır.** `src/server/db/sema.ts` elle yazılmış Drizzle karşılığıdır; `drizzle-kit`
+  kullanılmaz (bağımlılığındaki esbuild açığı + migration'lar zaten SQL). `tests/entegrasyon/sema.test.ts` tabloları,
+  kolon türlerini, CHECK/UNIQUE/FK/index adlarını ve görünümleri veritabanıyla karşılaştırır; biri unutulursa test düşer.
+- Depolar sorgu oluşturucuyla yazıldı; pencere fonksiyonu, `FILTER`, `DISTINCT ON`, `FOR UPDATE OF`, korelasyonlu alt
+  sorgu gibi yerlerde Drizzle'ın parametreli `sql` şablonu (tablo/kolon referanslarıyla) kullanıldı. Durum makinesi
+  fonksiyonları ``sql`SELECT teklif_kabul_et(${…})` `` ile çağrılır.
+- Depo fonksiyonlarının adları ve dönüş şekilleri aynı kaldı; tek değişiklik bigserial kimliklerin (oturum, doğrulama
+  kodu, bildirim) artık metin değil sayı dönmesi.
+- ESLint: `pg` yalnızca `src/server/db/index.ts`'de; `sql.raw` ve `.query(` yasak; sayfalar depo/DB'yi yalnızca tip
+  olarak içe aktarabilir (`kayit` sayfası artık servisten okuyor).
+- Drizzle hataları `DrizzleQueryError` içine sarar (mesajında parametreler var): `pgHatasi()` cause zincirinde asıl
+  PostgreSQL hatasını bulur; loglara parametre yazılmaz.
 
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 

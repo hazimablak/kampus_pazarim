@@ -3,7 +3,7 @@ import { transaction } from "@/server/db";
 import { sifreDogrula, sifreHashle } from "@/server/auth/sifre";
 import { OTURUM_SURESI_GUN, UZATMA_ESIGI_GUN, tokenOzeti, yeniToken } from "@/server/auth/token";
 import { aktorGerekli, type Aktor, type GirisliAktor } from "@/server/auth/yetki";
-import { universite } from "@/server/depolar/katalog";
+import { universite, universiteler, type Universite } from "@/server/depolar/katalog";
 import { epostaIleKullanici, kullaniciOlustur } from "@/server/depolar/kullanici";
 import {
   gecerliOturum,
@@ -157,4 +157,9 @@ export async function tumOturumlariKapat(aktor: Aktor): Promise<{ kapatilan: num
 export async function oturumlarim(aktor: Aktor, buToken: string): Promise<OturumOzeti[]> {
   const a = aktorGerekli(aktor);
   return kullanicininOturumlari(a.id, tokenOzeti(buToken));
+}
+
+/** Kayıt formundaki üniversite listesi (herkese açık referans veri) */
+export function kayitUniversiteleri(): Promise<Universite[]> {
+  return universiteler();
 }

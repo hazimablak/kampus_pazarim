@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
-import { sorgu, tekSatir } from "@/server/db";
+import { ilkSatir, satirlar } from "@/server/db";
+import { sql } from "drizzle-orm";
 import { gorselKaydet } from "@/server/depolama";
 import { UygulamaHatasi } from "@/server/hatalar";
 import { aktoreCevir, kayitOl, oturumuCoz } from "@/server/servisler/auth";
@@ -23,11 +24,8 @@ export async function yeniKullanici(universiteId = SIIRT, adSoyad = "Test Öğre
   const eposta = `t${Date.now()}${++sira}@${ALAN[universiteId]}`;
   const { token } = await kayitOl({ adSoyad, eposta, sifre: "guvenli123", universiteId }, baglam());
   // Pazaryeri testleri doğrulanmış öğrenciyle çalışır (doğrulama akışının kendi testleri ayrı)
-  await sorgu(
-    `UPDATE kullanici SET eposta_dogrulama_tarihi = now(), ogrenci_eposta = eposta, ogrenci_dogrulama_tarihi = now()
-      WHERE lower(eposta) = lower($1)`,
-    [eposta],
-  );
+  await satirlar(sql`UPDATE kullanici SET eposta_dogrulama_tarihi = now(), ogrenci_eposta = eposta, ogrenci_dogrulama_tarihi = now()
+      WHERE lower(eposta) = lower(${eposta})`);
   const aktor = aktoreCevir(await oturumuCoz(token));
   if (!aktor) throw new Error("test kullanıcısı oluşturulamadı");
   return { aktor, token, eposta };
@@ -42,9 +40,8 @@ export async function dogrulanmamisKullanici(eposta: string, universiteId = SIIR
 }
 
 export async function demoAktor(eposta: string): Promise<GirisliAktor> {
-  const k = await tekSatir<{ id: number; rol: "ogrenci" | "admin"; universite_id: number }>(
-    "SELECT id, rol, universite_id FROM kullanici WHERE eposta = $1",
-    [eposta],
+  const k = await ilkSatir<{ id: number; rol: "ogrenci" | "admin"; universite_id: number }>(
+    sql`SELECT id, rol, universite_id FROM kullanici WHERE eposta = ${eposta}`,
   );
   if (!k) throw new Error(`demo kullanıcı yok: ${eposta}`);
   return { id: k.id, rol: k.rol, universiteId: k.universite_id };
@@ -61,7 +58,7 @@ export async function testGorseli(): Promise<string> {
 }
 
 export async function ilanGirdisi(ek: Record<string, unknown> = {}) {
-  const kategori = await tekSatir<{ id: number }>("SELECT id FROM kategori WHERE ad = 'Ders Kitabı'");
+  const kategori = await ilkSatir<{ id: number }>(sql`SELECT id FROM kategori WHERE ad = 'Ders Kitabı'`);
   return {
     baslik: "Test ilanı — lineer cebir kitabı",
     aciklama: "Temiz, notsuz.",

@@ -6,8 +6,8 @@
 
 - Next.js 15.5 (App Router) + React 19.1 + TypeScript (strict) + Tailwind 4 + PostgreSQL 18. Sürümler `package.json`'da sabit.
 - Katmanlar: sayfalar → ince adaptörler (`src/app/actions`, `src/app/api`) → `src/server/servisler` (iş kuralı + yetki) → `src/server/depolar` (veri) → PostgreSQL (kısıtlar, trigger'lar, durum makinesi fonksiyonları).
-- **Aşama 3 (şimdi):** depolar parametreli ham SQL kullanır (`src/server/db` → `sorgu`, `tekSatir`, `transaction`). SQL'e string birleştirme yasak.
-- **Aşama 5:** depolar Drizzle'a taşınır; servisler ve sayfalar değişmez. Geçiş ayrı ve anlaşılır commit'lerle yapılır (hoca bunu puanlıyor).
+- **Aşama 5 (şimdi):** depolar Drizzle ORM kullanır (`src/server/db` → `vt()`, `transaction`, karmaşık raporlar için ``satirlar(sql`…`)``). Şema `src/server/db/sema.ts`; migration'larla eşliğini `tests/entegrasyon/sema.test.ts` denetler, migration eklerken şemayı da güncelle. `sql.raw`, string birleştirme ve `pg`'yi doğrudan kullanmak yasak (ESLint).
+- Ham SQL hâli `asama-3-ham-sql` etiketinde durur (Aşama 3 kanıtı); geçiş `ORM geçişi 1/4 … 4/4` commit'leridir. Ayrıntı: `docs/orm-gecisi.md`.
 - Hatalar: servisler `UygulamaHatasi` fırlatır; PostgreSQL hataları `pgHatasiCevir` ile çevrilir (`src/server/hatalar.ts`).
 - Alan isimleri Türkçe ve ASCII (`ilan`, `teklif`, `bulusmaNoktasi`); arayüz metinleri tam Türkçe.
 

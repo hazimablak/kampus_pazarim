@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { havuzuKapat, tekSatir } from "@/server/db";
+import { havuzuKapat, ilkSatir } from "@/server/db";
+import { sql } from "drizzle-orm";
 import { girisYap, oturumuCoz } from "@/server/servisler/auth";
 import { ilanOlustur, ilanGoruntule } from "@/server/servisler/ilan";
 import { teklifKabulEt, teklifVer, islemiTamamla, degerlendir } from "@/server/servisler/teklif";
@@ -69,7 +70,7 @@ describe("hesap silme", () => {
     const alici = await yeniKullanici();
     const { id } = await ilanOlustur(satici.aktor, await ilanGirdisi());
     const t = await teklifVer(alici.aktor, id, { tutar: "100" });
-    const nokta = await tekSatir<{ id: number }>("SELECT id FROM bulusma_noktasi WHERE universite_id = 1 LIMIT 1");
+    const nokta = await ilkSatir<{ id: number }>(sql`SELECT id FROM bulusma_noktasi WHERE universite_id = 1 LIMIT 1`);
     await teklifKabulEt(satici.aktor, t.id, { bulusmaNoktasiId: nokta!.id, bulusmaZamani: gelecekZaman() });
     expect(await hataKodu(hesap.hesabiSil(alici.aktor, { sifre: "guvenli123", onay: "evet" }))).toMatch(
       /^CAKISMA: Ayarlanmış bir buluşman var/,
@@ -83,7 +84,7 @@ describe("hesap silme", () => {
     // 1) geçmişi olan ilan (tamamlanmış satış + değerlendirme)
     const { id: satilan } = await ilanOlustur(k.aktor, await ilanGirdisi());
     const t = await teklifVer(alici.aktor, satilan, { tutar: "100" });
-    const nokta = await tekSatir<{ id: number }>("SELECT id FROM bulusma_noktasi WHERE universite_id = 1 LIMIT 1");
+    const nokta = await ilkSatir<{ id: number }>(sql`SELECT id FROM bulusma_noktasi WHERE universite_id = 1 LIMIT 1`);
     const { islemId } = await teklifKabulEt(k.aktor, t.id, {
       bulusmaNoktasiId: nokta!.id,
       bulusmaZamani: gelecekZaman(),
@@ -99,9 +100,8 @@ describe("hesap silme", () => {
 
     await hesap.hesabiSil(k.aktor, { sifre: "guvenli123", onay: "evet" });
 
-    const satir = await tekSatir<{ ad_soyad: string; eposta: string; aktif_mi: boolean; silinme_tarihi: Date | null }>(
-      "SELECT ad_soyad, eposta, aktif_mi, silinme_tarihi FROM kullanici WHERE id = $1",
-      [k.aktor.id],
+    const satir = await ilkSatir<{ ad_soyad: string; eposta: string; aktif_mi: boolean; silinme_tarihi: Date | null }>(
+      sql`SELECT ad_soyad, eposta, aktif_mi, silinme_tarihi FROM kullanici WHERE id = ${k.aktor.id}`,
     );
     expect(satir).toMatchObject({ ad_soyad: "Silinmiş Kullanıcı", aktif_mi: false });
     expect(satir!.eposta).not.toBe(k.eposta);
@@ -111,13 +111,13 @@ describe("hesap silme", () => {
       "DOGRULAMA: E-posta veya şifre hatalı.",
     );
     // geçmişsiz ilan silindi; geçmişli satış kaydı ve değerlendirme duruyor
-    expect(await tekSatir("SELECT 1 FROM ilan WHERE id = $1", [aktifIlan])).toBeNull();
-    expect((await tekSatir<{ durum: string }>("SELECT durum FROM ilan WHERE id = $1", [satilan]))?.durum).toBe(
+    expect(await ilkSatir(sql`SELECT 1 FROM ilan WHERE id = ${aktifIlan}`)).toBeNull();
+    expect((await ilkSatir<{ durum: string }>(sql`SELECT durum FROM ilan WHERE id = ${satilan}`))?.durum).toBe(
       "satildi",
     );
-    expect(await tekSatir("SELECT 1 FROM degerlendirme WHERE islem_id = $1", [islemId])).not.toBeNull();
+    expect(await ilkSatir(sql`SELECT 1 FROM degerlendirme WHERE islem_id = ${islemId}`)).not.toBeNull();
     expect(
-      (await tekSatir<{ durum: string }>("SELECT durum FROM teklif WHERE id = $1", [benimTeklifim.id]))?.durum,
+      (await ilkSatir<{ durum: string }>(sql`SELECT durum FROM teklif WHERE id = ${benimTeklifim.id}`))?.durum,
     ).toBe("geri_cekildi");
     // profil artık yok; aynı e-postayla yeniden kayıt olunabilir
     expect(await hataKodu(hesap.profilGoruntule(null, k.aktor.id))).toBe("BULUNAMADI: Kullanıcı bulunamadı.");
@@ -242,7 +242,7 @@ describe("yönetici", () => {
     expect(await hataKodu(admin.kategoriSil(y, ana.id))).toBe(
       "CAKISMA: Bu kategorinin alt kategorileri var; önce onları sil.",
     );
-    const dersKitabi = await tekSatir<{ id: number }>("SELECT id FROM kategori WHERE ad = 'Ders Kitabı'");
+    const dersKitabi = await ilkSatir<{ id: number }>(sql`SELECT id FROM kategori WHERE ad = 'Ders Kitabı'`);
     expect(await hataKodu(admin.kategoriSil(y, dersKitabi!.id))).toBe("CAKISMA: Bu kategoride ilanlar var; silinemez.");
     await admin.kategoriAdiDegistir(y, alt.id, "Deneme Alt 2");
     await admin.kategoriSil(y, alt.id);
