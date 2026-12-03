@@ -132,7 +132,7 @@ npm run dev
 npm run api:postman   # koleksiyonu komut satırından çalıştırır (newman)
 ```
 
-Canlı adreste denemek için `taban` değişkenini `https://<site>.vercel.app` yap ve kendi hesaplarınla
+Canlı adreste denemek için `taban` değişkenini `https://bedesten.marifetlabs.com` yap ve kendi hesaplarınla
 `saticiEposta`, `aliciEposta`, `demoSifre` değişkenlerini değiştir. Kayıt saatte sınırlıdır; koleksiyonu kısa sürede
 çok kez çalıştırırsan kayıt isteği `429` döner.
 

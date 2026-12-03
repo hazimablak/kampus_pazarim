@@ -6,7 +6,7 @@
 
 Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 ("Kampüs Pazarım" adıyla başladı) · Siirt Üniversitesi · [Marifet Labs](https://github.com/hazimablak)
 
-**Canlı:** https://kampus-pazarim.vercel.app _(adres yeni isme taşınacak)_ (HTTPS · Vercel + Neon PostgreSQL 18, Frankfurt)
+**Canlı:** https://bedesten.marifetlabs.com (HTTPS · Vercel fra1 + Neon PostgreSQL 18, Frankfurt; eski `kampus-pazarim.vercel.app` buraya yönlenir)
 
 **Teknoloji:** Next.js 15.5 · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 18 · Drizzle ORM · Vitest · GitHub Actions · Vercel Blob · Resend
 
