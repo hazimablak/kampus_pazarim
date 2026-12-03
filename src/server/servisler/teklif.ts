@@ -200,3 +200,27 @@ export async function tekliflerim(aktor: Aktor) {
 export async function alimSatimlarim(aktor: Aktor) {
   return depo.kullanicininIslemleri(aktorGerekli(aktor).id);
 }
+
+// ---------------------------------------------------------------- REST uçları için okuma
+
+/** İlanın sahibi, ilanına gelen tüm teklifleri görür (bekleyenler üstte) */
+export async function ilaninGelenTeklifleri(aktor: Aktor, ilanId: number) {
+  const a = aktorGerekli(aktor);
+  const il = Number.isSafeInteger(ilanId) && ilanId > 0 ? await ilanDetayi(ilanId) : null;
+  if (!il) throw new UygulamaHatasi("BULUNAMADI", "İlan bulunamadı.");
+  if (il.satici_id !== a.id) throw new UygulamaHatasi("YETKI_YOK", "Bu ilan senin değil.");
+  return depo.ilaninTeklifleri(ilanId);
+}
+
+/** Alım-satım kaydı: yalnızca iki taraf görür */
+export async function islemGetir(aktor: Aktor, islemId: number): Promise<depo.IslemDetayi> {
+  return islemiBul(islemId, aktorGerekli(aktor).id);
+}
+
+/** Bir kampüsün güvenli buluşma noktaları (herkese açık referans veri) */
+export async function kampusBulusmaNoktalari(universiteId: number) {
+  if (!Number.isSafeInteger(universiteId) || universiteId <= 0) {
+    throw new UygulamaHatasi("BULUNAMADI", "Üniversite bulunamadı.");
+  }
+  return bulusmaNoktalari(universiteId);
+}

@@ -302,6 +302,25 @@ export async function duzenlenecekIlan(aktor: Aktor, id: number): Promise<depo.I
   return ilan;
 }
 
+/**
+ * Kısmi düzenleme (REST PATCH): gönderilmeyen alanlar mevcut değerinde kalır, sonra tam düzenleme kuralları işler.
+ */
+export async function ilanKismenDuzenle(aktor: Aktor, id: number, girdi: unknown): Promise<void> {
+  const mevcut = await duzenlenecekIlan(aktor, id);
+  const degisen = girdi && typeof girdi === "object" ? (girdi as Record<string, unknown>) : {};
+  const izinli = ["baslik", "aciklama", "fiyat", "kategoriId", "urunDurumu", "gorseller"] as const;
+  const tam: Record<string, unknown> = {
+    baslik: mevcut.baslik,
+    aciklama: mevcut.aciklama,
+    fiyat: mevcut.fiyat,
+    kategoriId: mevcut.kategori_id,
+    urunDurumu: mevcut.urun_durumu,
+    gorseller: mevcut.gorseller,
+  };
+  for (const alan of izinli) if (degisen[alan] !== undefined) tam[alan] = degisen[alan];
+  await ilanDuzenle(aktor, id, tam);
+}
+
 // ---------------------------------------------------------------- Favori
 
 export async function favoriAyarla(aktor: Aktor, ilanId: number, favori: boolean): Promise<void> {

@@ -120,14 +120,11 @@ export async function universiteler(aktor: Aktor) {
   return katalog.universiteOzetleri();
 }
 
-export async function universiteKaydet(aktor: Aktor, id: number | null, girdi: unknown): Promise<void> {
+export async function universiteKaydet(aktor: Aktor, id: number | null, girdi: unknown): Promise<{ id: number }> {
   adminGerekli(aktor);
   const v = dogrula(universiteSemasi, girdi);
-  await guvenli(async () => {
-    if (id === null) {
-      await katalog.universiteEkle(v);
-      return;
-    }
+  return guvenli(async () => {
+    if (id === null) return { id: await katalog.universiteEkle(v) };
     kimlikKontrol(id, "Üniversite");
     const mevcut = await katalog.universite(id);
     if (!mevcut) throw new UygulamaHatasi("BULUNAMADI", "Üniversite bulunamadı.");
@@ -137,6 +134,7 @@ export async function universiteKaydet(aktor: Aktor, id: number | null, girdi: u
       throw new UygulamaHatasi("CAKISMA", mesaj, { epostaAlanAdi: mesaj });
     }
     await katalog.universiteGuncelle(id, v);
+    return { id };
   });
 }
 
@@ -155,10 +153,10 @@ export async function kategoriler(aktor: Aktor) {
   return katalog.kategoriAgaci();
 }
 
-export async function kategoriEkle(aktor: Aktor, girdi: unknown): Promise<void> {
+export async function kategoriEkle(aktor: Aktor, girdi: unknown): Promise<{ id: number }> {
   adminGerekli(aktor);
   const v = dogrula(kategoriSemasi, girdi);
-  await guvenli(async () => {
+  return guvenli(async () => {
     if (v.ustKategoriId !== null) {
       const ust = await katalog.kategori(v.ustKategoriId);
       if (!ust) throw new UygulamaHatasi("DOGRULAMA", "Üst kategori bulunamadı.");
@@ -166,7 +164,7 @@ export async function kategoriEkle(aktor: Aktor, girdi: unknown): Promise<void> 
       if (ust.ust_kategori_id !== null)
         throw new UygulamaHatasi("DOGRULAMA", "Alt kategorinin altına kategori eklenemez.");
     }
-    await katalog.kategoriEkle(v.ad, v.ustKategoriId);
+    return { id: await katalog.kategoriEkle(v.ad, v.ustKategoriId) };
   });
 }
 
@@ -194,12 +192,12 @@ export async function bulusmaNoktalari(aktor: Aktor) {
   return katalog.tumBulusmaNoktalari();
 }
 
-export async function bulusmaNoktasiEkle(aktor: Aktor, girdi: unknown): Promise<void> {
+export async function bulusmaNoktasiEkle(aktor: Aktor, girdi: unknown): Promise<{ id: number }> {
   adminGerekli(aktor);
   const v = dogrula(bulusmaNoktasiSemasi, girdi);
-  await guvenli(async () => {
+  return guvenli(async () => {
     if (!(await katalog.universite(v.universiteId))) throw new UygulamaHatasi("DOGRULAMA", "Üniversite bulunamadı.");
-    await katalog.bulusmaNoktasiEkle(v);
+    return { id: await katalog.bulusmaNoktasiEkle(v) };
   });
 }
 
