@@ -757,6 +757,18 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - `docs/veritabani-tasarimi.md`: 17 tablo, 3NF "yazılmayan bilgi" tablosu, veritabanı kuralları. Aşama 1-2 teslimi
   (5 Kasım raporu, PDF) `docs/asama-1-2/` altında arşivlendi; raporun anlattığı şema `db/migrations/0001_sema.sql`.
 
+### Marka kararı: Bedesten (3 Aralık 2026)
+
+- Ürün adı **Bedesten** (Osmanlı kapalı çarşısı). Ders projesinin adı "Kampüs Pazarım" olarak kalır; depo, paket ve
+  belgelerdeki geçmiş adlar değişmez. "Arasta" elendi: aynı kategoride aynı adla bir uygulama var.
+- Maskot: mezuniyet kepi takmış, gülen fiyat etiketi ("öğrenciden öğrenciye satış"). Yazı logosu Fredoka 700, küçük harf.
+- Ana slogan: "kampüsün ikinci el çarşısı". Kampanya cümleleri: "Öğrenciden öğrenciye, elden ele", "Eşyan yeni sahibini
+  bekliyor", "Yurttan çıkıyor musun? Taşıma, sat", "Pazarlık serbest, kargo yok".
+- Renk: marka enerjik, site sakin. Fosfor yeşili (#C8F53B) ana düğmelerde ve her zaman koyu yazıyla; açık zeminde yeşil
+  yazı yok. Pembe (#FF4FA3) yalnızca küçük vurgular; mürekkep (#17141F) koyu zeminler. Ayrıntı `src/app/globals.css`.
+- Marka dosyaları `docs/marka/` (maskot, simge, 512 px uygulama simgesi); paylaşım görseli `src/app/opengraph-image.png`.
+- Amaç: 17 Aralık'a kadar gerçek kullanıcı. Hocaya canlı veriyle demo.
+
 ### Faz 0 — 5 Kasım sunumu (Aşama 1-2) · KOD DEĞİŞMEZ
 
 ✅ 5 Kasım 2026'da sunuldu; teslim edilen rapor `docs/asama-1-2/Proje_Raporu_1.pdf`. `asama-3-ham-sql` etiketi

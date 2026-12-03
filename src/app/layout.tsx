@@ -15,13 +15,20 @@ import { MobilAltMenu } from "@/components/MobilAltMenu";
 import { butonSinifi } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: { default: "Kampüs Pazarım — kampüsünde al, sat", template: "%s · Kampüs Pazarım" },
+  title: { default: "Bedesten — kampüsün ikinci el çarşısı", template: "%s · Bedesten" },
   description:
-    "Üniversite öğrencileri için ikinci el pazaryeri. Kampüsündeki öğrencilerden al, sat, pazarlık yap; kargo yok, kampüste güvenli noktada buluş.",
-  applicationName: "Kampüs Pazarım",
+    "Kampüsün ikinci el çarşısı: doğrulanmış öğrencilerden al, sat, pazarlık yap. Kargo yok, komisyon yok; kampüste güvenli bir noktada buluş.",
+  applicationName: "Bedesten",
+  // Paylaşım önizlemesi (WhatsApp, Instagram) için mutlak adres; Vercel üretim adresini kendisi verir
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000",
+  ),
+  openGraph: { siteName: "Bedesten", locale: "tr_TR", type: "website" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#00786f" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#c8f53b" };
 
 async function oturumBilgisi() {
   // Veritabanına ulaşılamazsa menü misafir olarak görünür; sayfa yine açılır
@@ -49,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6">
-            <Link href="/" aria-label="KampüsPazarım ana sayfa" className="shrink-0">
+            <Link href="/" aria-label="bedesten ana sayfa" className="shrink-0">
               <Logo />
             </Link>
             <Suspense fallback={<div className="hidden flex-1 md:block" />}>
@@ -71,7 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   >
                     <Bell className="size-5" aria-hidden />
                     {okunmamis > 0 && (
-                      <span className="absolute top-1 right-1 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] leading-4 font-semibold text-white">
+                      <span className="absolute top-1 right-1 min-w-4 rounded-full bg-sakiz-700 px-1 text-center text-[10px] leading-4 font-semibold text-white">
                         {okunmamis > 9 ? "9+" : okunmamis}
                       </span>
                     )}
@@ -120,7 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <footer className="border-t border-stone-200 bg-white">
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © {new Date().getFullYear()} Kampüs Pazarım · <span className="whitespace-nowrap">Marifet Labs</span>
+              © {new Date().getFullYear()} Bedesten · <span className="whitespace-nowrap">Marifet Labs</span>
             </p>
             <nav className="flex flex-wrap gap-x-5 gap-y-2">
               <Link href="/guvenli-alisveris" className="hover:text-stone-900">

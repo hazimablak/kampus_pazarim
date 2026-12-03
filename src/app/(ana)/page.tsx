@@ -4,6 +4,7 @@ import { aktor as aktorAl, aktifKullanici } from "@/server/auth/istek";
 import { aramaSecenekleri, ilanAra, populerIlanlar } from "@/server/servisler/ilan";
 import { FiltreFormu, FiltrePaneli, SiralamaFormu } from "@/components/FiltreFormu";
 import { IlanIzgarasi, IlanKarti } from "@/components/IlanKarti";
+import { Maskot } from "@/components/Logo";
 import { Sayfalama } from "@/components/Sayfalama";
 import { BosDurum, LinkButon, Uyari } from "@/components/ui";
 
@@ -150,22 +151,24 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
 
 function Karsilama() {
   const maddeler = [
-    { ikon: School, baslik: "Yalnızca öğrenciler", metin: "Kayıt, üniversite e-posta adresiyle yapılır." },
+    { ikon: School, baslik: "Doğrulanmış öğrenciler", metin: "İlan ve teklif için okul e-postasıyla doğrulama şart." },
     { ikon: MapPinned, baslik: "Kampüste buluş", metin: "Satıcı, kampüsteki kalabalık bir noktayı seçer." },
-    { ikon: Handshake, baslik: "Görmeden ödeme yok", metin: "Kargo yok; ürünü görüp elden ödersin." },
+    { ikon: Handshake, baslik: "Görmeden ödeme yok", metin: "Kargo yok, komisyon yok; ürünü görüp elden ödersin." },
   ];
   return (
-    <section className="overflow-hidden rounded-3xl bg-marka-900 px-6 py-10 text-white sm:px-10 sm:py-12">
+    <section className="relative overflow-hidden rounded-3xl bg-murekkep px-6 py-10 text-white sm:px-10 sm:py-12">
+      <Maskot className="pointer-events-none absolute -top-2 right-2 hidden size-56 rotate-6 md:block lg:right-10 lg:size-64" />
       <div className="max-w-2xl">
-        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        <p className="font-marka text-lg font-bold text-marka-300">kampüsün ikinci el çarşısı</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           Kampüsündeki öğrencilerden al, sat, pazarlık yap.
         </h1>
-        <p className="mt-3 text-lg text-marka-100">
+        <p className="mt-3 text-lg text-stone-300">
           Ders kitabından mini buzdolabına; mezun olanın eşyası yeni gelene. Teklifini ver, satıcı kabul edince kampüste
           buluşun.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <LinkButon href="/kayit" tur="beyaz" boyut="buyuk">
+          <LinkButon href="/kayit" boyut="buyuk">
             Ücretsiz kayıt ol
           </LinkButon>
           <LinkButon href="/guvenli-alisveris" tur="koyuSessiz" boyut="buyuk">
@@ -176,12 +179,12 @@ function Karsilama() {
       <ul className="mt-10 grid gap-4 sm:grid-cols-3">
         {maddeler.map(({ ikon: Ikon, baslik, metin }) => (
           <li key={baslik} className="flex gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-marka-300">
               <Ikon className="size-5" aria-hidden />
             </span>
             <span>
               <span className="block font-semibold">{baslik}</span>
-              <span className="text-sm text-marka-100">{metin}</span>
+              <span className="text-sm text-stone-300">{metin}</span>
             </span>
           </li>
         ))}

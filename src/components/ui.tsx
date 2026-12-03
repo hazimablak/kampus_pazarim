@@ -5,13 +5,13 @@ import { basHarfler } from "@/lib/format";
 // Ortak arayüz parçaları. Sunucu bileşeni olarak da istemci bileşeni olarak da kullanılabilir (hook yok).
 
 const BUTON_TURLERI = {
-  ana: "bg-marka-700 text-white shadow-sm hover:bg-marka-800 active:bg-marka-900",
+  ana: "bg-marka-300 text-murekkep shadow-sm ring-1 ring-marka-600/30 ring-inset hover:bg-marka-400 active:bg-marka-500",
   ikincil: "border border-stone-300 bg-white text-stone-800 shadow-sm hover:bg-stone-50 active:bg-stone-100",
   sessiz: "text-stone-700 hover:bg-stone-100 active:bg-stone-200",
   tehlike: "border border-red-200 bg-white text-red-700 hover:bg-red-50 active:bg-red-100",
   tehlikeDolu: "bg-red-700 text-white shadow-sm hover:bg-red-800",
   // Koyu zemin (ör. ana sayfa karşılama kutusu) üzerinde beyaz buton
-  beyaz: "bg-white text-marka-900 shadow-sm hover:bg-marka-50 active:bg-marka-100",
+  beyaz: "bg-white text-murekkep shadow-sm hover:bg-stone-100 active:bg-stone-200",
   koyuSessiz: "text-white hover:bg-white/10 active:bg-white/20",
 } as const;
 const BUTON_BOYUTLARI = {

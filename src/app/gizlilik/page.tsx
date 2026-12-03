@@ -7,7 +7,7 @@ export default function Gizlilik() {
   return (
     <MetinSayfasi baslik="Gizlilik politikası" guncelleme="2 Aralık 2026">
       <p>
-        Bu sayfa, Kampüs Pazarım&apos;ın (Marifet Labs) hangi verileri neden topladığını, nerede sakladığını ve nasıl
+        Bu sayfa, Bedesten&apos;in (Marifet Labs) hangi verileri neden topladığını, nerede sakladığını ve nasıl
         silebileceğini anlatır. Verilerini satmayız, reklam için kullanmayız ve reklam ağlarıyla paylaşmayız.
       </p>
       <h2>Topladığımız veriler</h2>

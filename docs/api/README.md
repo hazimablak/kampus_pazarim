@@ -1,4 +1,4 @@
-# Kampüs Pazarım REST API
+# Bedesten REST API
 
 Web arayüzünün yaptığı her şey `/api` altındaki JSON uçlarıyla da yapılabilir. Uçlar incedir: isteği okur, aynı
 **servis katmanını** çağırır (yetki ve iş kuralı orada), cevabı JSON'a çevirir. Yani web formu ile API aynı kurallardan

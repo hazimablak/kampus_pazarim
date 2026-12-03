@@ -147,7 +147,7 @@ export function FiltrePaneli({ children, etkinSayisi }: { children: React.ReactN
         <span className="flex items-center gap-2">
           <SlidersHorizontal className="size-4" aria-hidden /> Filtreler
           {etkinSayisi > 0 && (
-            <span className="rounded-full bg-marka-700 px-1.5 text-xs leading-5 text-white">{etkinSayisi}</span>
+            <span className="rounded-full bg-murekkep px-1.5 text-xs leading-5 text-white">{etkinSayisi}</span>
           )}
         </span>
         <ChevronDown className={`size-4 transition ${acik ? "rotate-180" : ""}`} aria-hidden />

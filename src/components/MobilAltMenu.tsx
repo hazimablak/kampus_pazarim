@@ -31,17 +31,17 @@ export function MobilAltMenu({ girisli, okunmamis }: { girisli: boolean; okunmam
             <Link
               href={href}
               aria-current={aktif ? "page" : undefined}
-              className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${aktif ? "text-marka-700" : "text-stone-500"}`}
+              className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${aktif ? "text-murekkep" : "text-stone-500"}`}
             >
               {ana ? (
-                <span className="flex size-9 items-center justify-center rounded-full bg-marka-700 text-white shadow-sm">
+                <span className="flex size-9 items-center justify-center rounded-full bg-marka-300 text-murekkep shadow-sm ring-1 ring-marka-600/30">
                   <Ikon className="size-5" aria-hidden />
                 </span>
               ) : (
                 <span className="relative">
                   <Ikon className={`size-6 ${aktif ? "stroke-[2.25]" : ""}`} aria-hidden />
                   {!!sayi && (
-                    <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] leading-4 text-white">
+                    <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-sakiz-700 px-1 text-center text-[10px] leading-4 text-white">
                       {sayi > 9 ? "9+" : sayi}
                     </span>
                   )}

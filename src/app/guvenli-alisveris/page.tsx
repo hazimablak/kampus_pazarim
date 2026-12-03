@@ -7,8 +7,8 @@ export default function GuvenliAlisveris() {
   return (
     <MetinSayfasi baslik="Nasıl çalışır, nasıl güvende kalırsın?">
       <p>
-        Kampüs Pazarım, aynı üniversitedeki öğrencilerin ikinci el eşyalarını birbirine satması için yapıldı. Kargo
-        yoktur; para uygulama üzerinden geçmez. Alıcı ve satıcı kampüste buluşur, ürün görülür, ödeme elden yapılır.
+        Bedesten, aynı üniversitedeki öğrencilerin ikinci el eşyalarını birbirine satması için yapıldı. Kargo yoktur;
+        para uygulama üzerinden geçmez. Alıcı ve satıcı kampüste buluşur, ürün görülür, ödeme elden yapılır.
       </p>
       <h2>Adım adım</h2>
       <ul>

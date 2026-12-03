@@ -1,4 +1,4 @@
-# Kampüs Pazarım — Claude Code yönergesi
+# Bedesten (ders projesi: Kampüs Pazarım) — Claude Code yönergesi
 
 Çalışmaya başlamadan önce **`PROJE_PLANI.md`'yi oku.** Kapsam, mimari, veritabanı, API sözleşmesi, güvenlik, testler ve faz faz görevler oradadır; tek doğruluk kaynağı odur. Belgede olmayan bir karar gerekirse dur ve sor.
 

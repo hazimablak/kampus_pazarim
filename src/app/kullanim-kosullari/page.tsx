@@ -6,12 +6,12 @@ export default function KullanimKosullari() {
   return (
     <MetinSayfasi baslik="Kullanım koşulları" guncelleme="2 Aralık 2026">
       <p>
-        Kampüs Pazarım&apos;ı kullanarak aşağıdaki kuralları kabul etmiş olursun. Bu kurallar herkesin güvenle alışveriş
+        Bedesten&apos;i kullanarak aşağıdaki kuralları kabul etmiş olursun. Bu kurallar herkesin güvenle alışveriş
         yapabilmesi için var.
       </p>
       <h2>Hizmetin niteliği</h2>
       <ul>
-        <li>Kampüs Pazarım alıcı ile satıcıyı buluşturan bir ilan platformudur; satışın tarafı değildir.</li>
+        <li>Bedesten alıcı ile satıcıyı buluşturan bir ilan platformudur; satışın tarafı değildir.</li>
         <li>Uygulama üzerinden para alınmaz ya da tutulmaz. Ödeme buluşmada elden yapılır.</li>
         <li>Ürünün durumu ve satışın kendisi alıcı ile satıcı arasındadır.</li>
       </ul>
