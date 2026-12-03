@@ -66,7 +66,7 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
               <TrendingUp className="size-5 text-marka-700" aria-hidden />
               Kampüste bu hafta popüler
             </h2>
-            <Link href="/trendler" className="text-sm font-medium text-marka-700 hover:underline">
+            <Link href="/trendler" className="shrink-0 text-sm font-medium text-marka-700 hover:underline">
               Tüm trendler
             </Link>
           </div>

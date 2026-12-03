@@ -1,0 +1,169 @@
+%% Bu dosya scripts/er-diyagrami.mjs ile veritabanından üretildi; elle düzenleme.
+erDiagram
+  bildirim {
+    bigint id PK
+    int kullanici_id FK
+    varchar tur
+    int ilan_id FK
+    int teklif_id FK
+    int islem_id FK
+    timestamptz okundu_tarihi
+    timestamptz olusturma_tarihi
+  }
+  bulusma_noktasi {
+    int id PK
+    int universite_id FK
+    varchar ad
+    varchar aciklama
+  }
+  degerlendirme {
+    int id PK
+    int islem_id FK
+    int degerlendiren_id FK
+    smallint puan
+    varchar yorum
+    timestamptz olusturma_tarihi
+  }
+  dogrulama_kodu {
+    bigint id PK
+    int kullanici_id FK
+    varchar amac
+    varchar eposta
+    char kod_hash
+    smallint deneme
+    timestamptz olusturma_tarihi
+    timestamptz son_kullanma
+    timestamptz kullanilma_tarihi
+  }
+  favori {
+    int kullanici_id PK,FK
+    int ilan_id PK,FK
+    timestamptz eklenme_tarihi
+  }
+  hiz_siniri {
+    varchar anahtar PK
+    timestamptz pencere_baslangic
+    int sayac
+  }
+  ilan {
+    int id PK
+    int satici_id FK
+    int kategori_id FK
+    varchar baslik
+    varchar aciklama
+    numeric fiyat
+    varchar urun_durumu
+    varchar durum
+    timestamptz olusturma_tarihi
+    timestamptz guncelleme_tarihi
+  }
+  ilan_gorseli {
+    int id PK
+    int ilan_id FK
+    varchar url
+    smallint sira
+  }
+  ilan_goruntulenme {
+    bigint id PK
+    int ilan_id FK
+    int kullanici_id FK
+    uuid ziyaretci_id
+    timestamptz zaman
+  }
+  islem {
+    int id PK
+    int teklif_id FK
+    int bulusma_noktasi_id FK
+    timestamptz bulusma_zamani
+    varchar durum
+    timestamptz olusturma_tarihi
+    timestamptz sonuclanma_tarihi
+  }
+  kategori {
+    int id PK
+    varchar ad
+    int ust_kategori_id FK
+  }
+  kullanici {
+    int id PK
+    int universite_id FK
+    varchar ad_soyad
+    varchar eposta
+    varchar sifre_hash
+    varchar rol
+    bool aktif_mi
+    timestamptz olusturma_tarihi
+    timestamptz silinme_tarihi
+    timestamptz eposta_dogrulama_tarihi
+    varchar ogrenci_eposta
+    timestamptz ogrenci_dogrulama_tarihi
+  }
+  kullanici_engel {
+    int engelleyen_id PK,FK
+    int engellenen_id PK,FK
+    timestamptz olusturma_tarihi
+  }
+  oturum {
+    bigint id PK
+    int kullanici_id FK
+    char token_hash
+    timestamptz olusturma_tarihi
+    timestamptz son_kullanma
+    varchar kullanici_araci
+  }
+  sikayet {
+    int id PK
+    int sikayet_eden_id FK
+    int ilan_id FK
+    int sikayet_edilen_id FK
+    varchar sebep
+    varchar aciklama
+    varchar durum
+    int inceleyen_id FK
+    timestamptz olusturma_tarihi
+    timestamptz sonuclanma_tarihi
+  }
+  teklif {
+    int id PK
+    int ilan_id FK
+    int alici_id FK
+    numeric tutar
+    varchar mesaj
+    varchar durum
+    timestamptz olusturma_tarihi
+    timestamptz guncelleme_tarihi
+  }
+  universite {
+    int id PK
+    varchar ad
+    varchar sehir
+    varchar eposta_alan_adi
+  }
+  ilan |o--o{ bildirim : "ilan_id"
+  islem |o--o{ bildirim : "islem_id"
+  kullanici ||--o{ bildirim : "kullanici_id"
+  teklif |o--o{ bildirim : "teklif_id"
+  universite ||--o{ bulusma_noktasi : "universite_id"
+  kullanici ||--o{ degerlendirme : "degerlendiren_id"
+  islem ||--o{ degerlendirme : "islem_id"
+  kullanici ||--o{ dogrulama_kodu : "kullanici_id"
+  ilan ||--o{ favori : "ilan_id"
+  kullanici ||--o{ favori : "kullanici_id"
+  kategori ||--o{ ilan : "kategori_id"
+  kullanici ||--o{ ilan : "satici_id"
+  ilan ||--o{ ilan_gorseli : "ilan_id"
+  ilan ||--o{ ilan_goruntulenme : "ilan_id"
+  kullanici |o--o{ ilan_goruntulenme : "kullanici_id"
+  bulusma_noktasi |o--o{ islem : "bulusma_noktasi_id"
+  teklif ||--o| islem : "teklif_id"
+  kategori |o--o{ kategori : "ust_kategori_id"
+  universite ||--o{ kullanici : "universite_id"
+  kullanici ||--o{ kullanici_engel : "engellenen_id"
+  kullanici ||--o{ kullanici_engel : "engelleyen_id"
+  kullanici ||--o{ oturum : "kullanici_id"
+  ilan |o--o{ sikayet : "ilan_id"
+  kullanici |o--o{ sikayet : "inceleyen_id"
+  kullanici ||--o{ sikayet : "sikayet_eden_id"
+  kullanici |o--o{ sikayet : "sikayet_edilen_id"
+  kullanici ||--o{ teklif : "alici_id"
+  ilan ||--o{ teklif : "ilan_id"

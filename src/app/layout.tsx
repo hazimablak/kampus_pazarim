@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6">
-            <Link href="/" aria-label="Kampüs Pazarım ana sayfa" className="shrink-0">
+            <Link href="/" aria-label="KampüsPazarım ana sayfa" className="shrink-0">
               <Logo />
             </Link>
             <Suspense fallback={<div className="hidden flex-1 md:block" />}>
