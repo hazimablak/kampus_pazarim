@@ -1,62 +1,75 @@
 import "server-only";
-import { sorgu, tekSatir, type Istemci } from "@/server/db";
+import { and, asc, count, countDistinct, eq, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { vt, type Istemci } from "@/server/db";
+import * as t from "@/server/db/sema";
 
 // Katalog deposu: referans veriler (üniversite, kategori, buluşma noktası).
 // Depolar sadece veri erişimi yapar; yetki ve iş kuralı servistedir (PROJE_PLANI.md §5.1).
+// Tablolar `t.` önekiyle: depo fonksiyonlarının adları (universite, kategori) tablo adlarıyla karışmasın.
 
 export type Universite = { id: number; ad: string; sehir: string; eposta_alan_adi: string };
 
+const UNIVERSITE_ALANLARI = {
+  id: t.universite.id,
+  ad: t.universite.ad,
+  sehir: t.universite.sehir,
+  eposta_alan_adi: t.universite.epostaAlanAdi,
+};
+
 export function universiteler(): Promise<Universite[]> {
-  return sorgu<Universite>(`SELECT id, ad, sehir, eposta_alan_adi FROM universite ORDER BY ad`);
+  return vt().select(UNIVERSITE_ALANLARI).from(t.universite).orderBy(asc(t.universite.ad));
 }
 
-export function universite(id: number): Promise<Universite | null> {
-  return tekSatir<Universite>(`SELECT id, ad, sehir, eposta_alan_adi FROM universite WHERE id = $1`, [id]);
+export async function universite(id: number): Promise<Universite | null> {
+  const [u] = await vt().select(UNIVERSITE_ALANLARI).from(t.universite).where(eq(t.universite.id, id));
+  return u ?? null;
 }
 
 export type UniversiteOzeti = Universite & { kullanici_sayisi: number; aktif_ilan_sayisi: number };
 
 /** Admin listesi: silinip silinemeyeceğini göstermek için kullanıcı sayısıyla */
 export function universiteOzetleri(): Promise<UniversiteOzeti[]> {
-  return sorgu<UniversiteOzeti>(
-    `SELECT u.id, u.ad, u.sehir, u.eposta_alan_adi,
-            count(DISTINCT k.id)::int AS kullanici_sayisi,
-            count(DISTINCT il.id) FILTER (WHERE il.durum = 'aktif')::int AS aktif_ilan_sayisi
-       FROM universite u
-       LEFT JOIN kullanici k ON k.universite_id = u.id AND k.silinme_tarihi IS NULL
-       LEFT JOIN ilan il ON il.satici_id = k.id
-      GROUP BY u.id
-      ORDER BY u.ad`,
-  );
+  return vt()
+    .select({
+      ...UNIVERSITE_ALANLARI,
+      kullanici_sayisi: countDistinct(t.kullanici.id),
+      aktif_ilan_sayisi: sql<number>`count(DISTINCT ${t.ilan.id}) FILTER (WHERE ${t.ilan.durum} = 'aktif')`.mapWith(
+        Number,
+      ),
+    })
+    .from(t.universite)
+    .leftJoin(t.kullanici, and(eq(t.kullanici.universiteId, t.universite.id), isNull(t.kullanici.silinmeTarihi)))
+    .leftJoin(t.ilan, eq(t.ilan.saticiId, t.kullanici.id))
+    .groupBy(t.universite.id)
+    .orderBy(asc(t.universite.ad));
 }
 
 export type UniversiteGirdisi = { ad: string; sehir: string; epostaAlanAdi: string };
 
 export async function universiteEkle(v: UniversiteGirdisi): Promise<number> {
-  const s = await tekSatir<{ id: number }>(
-    `INSERT INTO universite (ad, sehir, eposta_alan_adi) VALUES ($1, $2, $3) RETURNING id`,
-    [v.ad, v.sehir, v.epostaAlanAdi],
-  );
-  return s!.id;
+  const [u] = await vt().insert(t.universite).values(v).returning({ id: t.universite.id });
+  return u!.id;
 }
 
 export async function universiteGuncelle(id: number, v: UniversiteGirdisi): Promise<boolean> {
-  const s = await sorgu(`UPDATE universite SET ad = $2, sehir = $3, eposta_alan_adi = $4 WHERE id = $1 RETURNING id`, [
-    id,
-    v.ad,
-    v.sehir,
-    v.epostaAlanAdi,
-  ]);
+  const s = await vt().update(t.universite).set(v).where(eq(t.universite.id, id)).returning({ id: t.universite.id });
   return s.length > 0;
 }
 
 export async function universiteSil(id: number): Promise<boolean> {
-  return (await sorgu(`DELETE FROM universite WHERE id = $1 RETURNING id`, [id])).length > 0;
+  const s = await vt().delete(t.universite).where(eq(t.universite.id, id)).returning({ id: t.universite.id });
+  return s.length > 0;
 }
 
-/** Bu alan adına ait kullanıcı var mı (alan adı değişirse e-posta kuralı bozulur) */
+/** Bu üniversitenin kullanıcısı var mı (alan adı değişirse okul e-postası kuralı bozulur) */
 export async function universiteninKullanicisiVarMi(id: number): Promise<boolean> {
-  return !!(await tekSatir(`SELECT 1 FROM kullanici WHERE universite_id = $1 LIMIT 1`, [id]));
+  const s = await vt()
+    .select({ id: t.kullanici.id })
+    .from(t.kullanici)
+    .where(eq(t.kullanici.universiteId, id))
+    .limit(1);
+  return s.length > 0;
 }
 
 // ---------------------------------------------------------------- Kategori
@@ -64,98 +77,121 @@ export async function universiteninKullanicisiVarMi(id: number): Promise<boolean
 export type Kategori = { id: number; ad: string; ust_kategori_id: number | null };
 export type KategoriAgaci = Kategori & { altlar: (Kategori & { ilan_sayisi: number })[]; ilan_sayisi: number };
 
+const KATEGORI_ALANLARI = { id: t.kategori.id, ad: t.kategori.ad, ust_kategori_id: t.kategori.ustKategoriId };
+const ust = alias(t.kategori, "ust");
+
+/** Ana kategori, ardından onun altları; ana kategoriler alfabetik */
 export function kategoriler(): Promise<Kategori[]> {
-  return sorgu<Kategori>(
-    `SELECT k.id, k.ad, k.ust_kategori_id
-       FROM kategori k
-       LEFT JOIN kategori ust ON ust.id = k.ust_kategori_id
-      ORDER BY COALESCE(ust.ad, k.ad), k.ust_kategori_id NULLS FIRST, k.ad`,
-  );
+  return vt()
+    .select(KATEGORI_ALANLARI)
+    .from(t.kategori)
+    .leftJoin(ust, eq(ust.id, t.kategori.ustKategoriId))
+    .orderBy(
+      sql`COALESCE(${ust.ad}, ${t.kategori.ad})`,
+      sql`${t.kategori.ustKategoriId} NULLS FIRST`,
+      asc(t.kategori.ad),
+    );
 }
 
-export function kategori(id: number): Promise<(Kategori & { alt_sayisi: number; ust_ad: string | null }) | null> {
-  return tekSatir(
-    `SELECT k.id, k.ad, k.ust_kategori_id, ust.ad AS ust_ad,
-            (SELECT count(*)::int FROM kategori a WHERE a.ust_kategori_id = k.id) AS alt_sayisi
-       FROM kategori k
-       LEFT JOIN kategori ust ON ust.id = k.ust_kategori_id
-      WHERE k.id = $1`,
-    [id],
-  );
+export async function kategori(id: number): Promise<(Kategori & { alt_sayisi: number; ust_ad: string | null }) | null> {
+  const [k] = await vt()
+    .select({
+      ...KATEGORI_ALANLARI,
+      ust_ad: ust.ad,
+      // Aynı tablonun alt sorgusu: içerideki tabloya ayrı ad (alt) verilir, dıştaki kategori.id ile bağlanır
+      alt_sayisi:
+        sql<number>`(SELECT count(*) FROM kategori AS alt WHERE alt.ust_kategori_id = ${t.kategori.id})`.mapWith(
+          Number,
+        ),
+    })
+    .from(t.kategori)
+    .leftJoin(ust, eq(ust.id, t.kategori.ustKategoriId))
+    .where(eq(t.kategori.id, id));
+  return k ?? null;
 }
 
 /** Ana kategoriler ve altları; admin paneli için ilan sayısıyla */
 export async function kategoriAgaci(): Promise<KategoriAgaci[]> {
-  const satirlar = await sorgu<Kategori & { ilan_sayisi: number }>(
-    `SELECT k.id, k.ad, k.ust_kategori_id, count(il.id)::int AS ilan_sayisi
-       FROM kategori k
-       LEFT JOIN ilan il ON il.kategori_id = k.id
-      GROUP BY k.id
-      ORDER BY k.ad`,
-  );
+  const satirlar = await vt()
+    .select({ ...KATEGORI_ALANLARI, ilan_sayisi: count(t.ilan.id) })
+    .from(t.kategori)
+    .leftJoin(t.ilan, eq(t.ilan.kategoriId, t.kategori.id))
+    .groupBy(t.kategori.id)
+    .orderBy(asc(t.kategori.ad));
   const analar = satirlar.filter((k) => k.ust_kategori_id === null);
   return analar.map((a) => ({ ...a, altlar: satirlar.filter((k) => k.ust_kategori_id === a.id) }));
 }
 
 export async function kategoriEkle(ad: string, ustKategoriId: number | null): Promise<number> {
-  const s = await tekSatir<{ id: number }>(`INSERT INTO kategori (ad, ust_kategori_id) VALUES ($1, $2) RETURNING id`, [
-    ad,
-    ustKategoriId,
-  ]);
-  return s!.id;
+  const [k] = await vt().insert(t.kategori).values({ ad, ustKategoriId }).returning({ id: t.kategori.id });
+  return k!.id;
 }
 
 export async function kategoriGuncelle(id: number, ad: string): Promise<boolean> {
-  return (await sorgu(`UPDATE kategori SET ad = $2 WHERE id = $1 RETURNING id`, [id, ad])).length > 0;
+  const s = await vt().update(t.kategori).set({ ad }).where(eq(t.kategori.id, id)).returning({ id: t.kategori.id });
+  return s.length > 0;
 }
 
 export async function kategoriSil(id: number): Promise<boolean> {
-  return (await sorgu(`DELETE FROM kategori WHERE id = $1 RETURNING id`, [id])).length > 0;
+  const s = await vt().delete(t.kategori).where(eq(t.kategori.id, id)).returning({ id: t.kategori.id });
+  return s.length > 0;
 }
 
 // ---------------------------------------------------------------- Buluşma noktası
 
 export type BulusmaNoktasi = { id: number; universite_id: number; ad: string; aciklama: string | null };
 
-export function bulusmaNoktalari(universiteId: number, istemci?: Istemci): Promise<BulusmaNoktasi[]> {
-  return sorgu<BulusmaNoktasi>(
-    `SELECT id, universite_id, ad, aciklama FROM bulusma_noktasi WHERE universite_id = $1 ORDER BY ad`,
-    [universiteId],
-    istemci,
-  );
+const NOKTA_ALANLARI = {
+  id: t.bulusmaNoktasi.id,
+  universite_id: t.bulusmaNoktasi.universiteId,
+  ad: t.bulusmaNoktasi.ad,
+  aciklama: t.bulusmaNoktasi.aciklama,
+};
+
+export function bulusmaNoktalari(universiteId: number, istemci: Istemci = vt()): Promise<BulusmaNoktasi[]> {
+  return istemci
+    .select(NOKTA_ALANLARI)
+    .from(t.bulusmaNoktasi)
+    .where(eq(t.bulusmaNoktasi.universiteId, universiteId))
+    .orderBy(asc(t.bulusmaNoktasi.ad));
 }
 
 export type BulusmaNoktasiOzeti = BulusmaNoktasi & { universite_adi: string; islem_sayisi: number };
 
 export function tumBulusmaNoktalari(): Promise<BulusmaNoktasiOzeti[]> {
-  return sorgu<BulusmaNoktasiOzeti>(
-    `SELECT bn.id, bn.universite_id, bn.ad, bn.aciklama, u.ad AS universite_adi,
-            (SELECT count(*)::int FROM islem i WHERE i.bulusma_noktasi_id = bn.id) AS islem_sayisi
-       FROM bulusma_noktasi bn
-       JOIN universite u ON u.id = bn.universite_id
-      ORDER BY u.ad, bn.ad`,
-  );
+  return vt()
+    .select({
+      ...NOKTA_ALANLARI,
+      universite_adi: t.universite.ad,
+      islem_sayisi: vt().$count(t.islem, eq(t.islem.bulusmaNoktasiId, t.bulusmaNoktasi.id)),
+    })
+    .from(t.bulusmaNoktasi)
+    .innerJoin(t.universite, eq(t.universite.id, t.bulusmaNoktasi.universiteId))
+    .orderBy(asc(t.universite.ad), asc(t.bulusmaNoktasi.ad));
 }
 
 export type BulusmaNoktasiGirdisi = { universiteId: number; ad: string; aciklama: string | null };
 
 export async function bulusmaNoktasiEkle(v: BulusmaNoktasiGirdisi): Promise<number> {
-  const s = await tekSatir<{ id: number }>(
-    `INSERT INTO bulusma_noktasi (universite_id, ad, aciklama) VALUES ($1, $2, $3) RETURNING id`,
-    [v.universiteId, v.ad, v.aciklama],
-  );
-  return s!.id;
+  const [n] = await vt().insert(t.bulusmaNoktasi).values(v).returning({ id: t.bulusmaNoktasi.id });
+  return n!.id;
 }
 
 export async function bulusmaNoktasiGuncelle(id: number, ad: string, aciklama: string | null): Promise<boolean> {
-  return (
-    (await sorgu(`UPDATE bulusma_noktasi SET ad = $2, aciklama = $3 WHERE id = $1 RETURNING id`, [id, ad, aciklama]))
-      .length > 0
-  );
+  const s = await vt()
+    .update(t.bulusmaNoktasi)
+    .set({ ad, aciklama })
+    .where(eq(t.bulusmaNoktasi.id, id))
+    .returning({ id: t.bulusmaNoktasi.id });
+  return s.length > 0;
 }
 
 export async function bulusmaNoktasiSil(id: number): Promise<boolean> {
-  return (await sorgu(`DELETE FROM bulusma_noktasi WHERE id = $1 RETURNING id`, [id])).length > 0;
+  const s = await vt()
+    .delete(t.bulusmaNoktasi)
+    .where(eq(t.bulusmaNoktasi.id, id))
+    .returning({ id: t.bulusmaNoktasi.id });
+  return s.length > 0;
 }
 
 // ---------------------------------------------------------------- Özet
@@ -164,10 +200,10 @@ export type GenelSayilar = { universite: number; aktif_ilan: number; kullanici: 
 
 /** Ana sayfa ve sağlık kontrolü için küçük özet */
 export async function genelSayilar(): Promise<GenelSayilar> {
-  const satir = await tekSatir<GenelSayilar>(
-    `SELECT (SELECT count(*)::int FROM universite)                AS universite,
-            (SELECT count(*)::int FROM ilan WHERE durum = 'aktif') AS aktif_ilan,
-            (SELECT count(*)::int FROM kullanici WHERE aktif_mi)   AS kullanici`,
-  );
-  return satir ?? { universite: 0, aktif_ilan: 0, kullanici: 0 };
+  const [universite, aktif_ilan, kullanici] = await Promise.all([
+    vt().$count(t.universite),
+    vt().$count(t.ilan, eq(t.ilan.durum, "aktif")),
+    vt().$count(t.kullanici, eq(t.kullanici.aktifMi, true)),
+  ]);
+  return { universite, aktif_ilan, kullanici };
 }

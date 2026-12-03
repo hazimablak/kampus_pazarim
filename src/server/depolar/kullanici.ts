@@ -1,6 +1,18 @@
 import "server-only";
-import { sorgu, tekSatir, type Istemci } from "@/server/db";
+import { and, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { vt, type Istemci } from "@/server/db";
+import * as t from "@/server/db/sema";
 import type { Rol } from "@/server/auth/yetki";
+
+// Kullanıcı deposu: kimlik, profil, engelleme, hesap silme, doğrulama, yönetim.
+
+/** E-posta karşılaştırması büyük/küçük harf duyarsız; ux_kullanici_eposta index'i de lower(eposta) üzerinde */
+const kucuk = (kolon: SQL.Aliased | typeof t.kullanici.eposta | typeof t.kullanici.ogrenciEposta) =>
+  sql`lower(${kolon})`;
+const epostaEsit = (eposta: string) => sql`${kucuk(t.kullanici.eposta)} = lower(${eposta})`;
+/** Doğrulanmış okul adresi de giriş ve şifre sıfırlamada kullanılabilir */
+const dogrulanmisOkulAdresiEsit = (eposta: string) =>
+  and(sql`${kucuk(t.kullanici.ogrenciEposta)} = lower(${eposta})`, isNotNull(t.kullanici.ogrenciDogrulamaTarihi));
 
 export type KullaniciKimlik = {
   id: number;
@@ -14,40 +26,40 @@ export type KullaniciKimlik = {
  * Giriş için: kayıtlı e-posta ya da DOĞRULANMIŞ okul e-postası (büyük/küçük harf duyarsız).
  * İkisi farklı hesaplarda çakışırsa giriş adresi önceliklidir.
  */
-export function epostaIleKullanici(eposta: string): Promise<KullaniciKimlik | null> {
-  return tekSatir<KullaniciKimlik>(
-    `SELECT id, sifre_hash, rol, aktif_mi, universite_id
-       FROM kullanici
-      WHERE lower(eposta) = lower($1)
-         OR (lower(ogrenci_eposta) = lower($1) AND ogrenci_dogrulama_tarihi IS NOT NULL)
-      ORDER BY (lower(eposta) = lower($1)) DESC
-      LIMIT 1`,
-    [eposta],
-  );
+export async function epostaIleKullanici(eposta: string): Promise<KullaniciKimlik | null> {
+  const [k] = await vt()
+    .select({
+      id: t.kullanici.id,
+      sifre_hash: t.kullanici.sifreHash,
+      rol: t.kullanici.rol,
+      aktif_mi: t.kullanici.aktifMi,
+      universite_id: t.kullanici.universiteId,
+    })
+    .from(t.kullanici)
+    .where(or(epostaEsit(eposta), dogrulanmisOkulAdresiEsit(eposta)))
+    .orderBy(desc(epostaEsit(eposta)))
+    .limit(1);
+  return k ?? null;
 }
 
 export async function kullaniciOlustur(
   girdi: { universiteId: number; adSoyad: string; eposta: string; sifreHash: string },
-  istemci?: Istemci,
+  istemci: Istemci = vt(),
 ): Promise<{ id: number; rol: Rol; universite_id: number }> {
-  const satir = await tekSatir<{ id: number; rol: Rol; universite_id: number }>(
-    `INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, rol, universite_id`,
-    [girdi.universiteId, girdi.adSoyad, girdi.eposta, girdi.sifreHash],
-    istemci,
-  );
-  return satir!;
+  const [k] = await istemci
+    .insert(t.kullanici)
+    .values(girdi)
+    .returning({ id: t.kullanici.id, rol: t.kullanici.rol, universite_id: t.kullanici.universiteId });
+  return k!;
 }
 
 export async function sifreHashiGetir(id: number): Promise<string | null> {
-  return (
-    (await tekSatir<{ sifre_hash: string }>(`SELECT sifre_hash FROM kullanici WHERE id = $1`, [id]))?.sifre_hash ?? null
-  );
+  const [k] = await vt().select({ h: t.kullanici.sifreHash }).from(t.kullanici).where(eq(t.kullanici.id, id));
+  return k?.h ?? null;
 }
 
-export async function sifreGuncelle(id: number, sifreHash: string, istemci?: Istemci): Promise<void> {
-  await sorgu(`UPDATE kullanici SET sifre_hash = $2 WHERE id = $1`, [id, sifreHash], istemci);
+export async function sifreGuncelle(id: number, sifreHash: string, istemci: Istemci = vt()): Promise<void> {
+  await istemci.update(t.kullanici).set({ sifreHash }).where(eq(t.kullanici.id, id));
 }
 
 export type Profil = {
@@ -67,58 +79,74 @@ export type Profil = {
 };
 
 /** Herkese açık profil bilgisi. E-posta bilerek seçilmez (gizlilik). */
-export function profil(id: number): Promise<Profil | null> {
-  return tekSatir<Profil>(
-    `SELECT k.id, k.ad_soyad, k.rol, k.aktif_mi, k.olusturma_tarihi,
-            u.id AS universite_id, u.ad AS universite_adi, u.eposta_alan_adi,
-            k.ogrenci_dogrulama_tarihi IS NOT NULL AS ogrenci_dogrulandi,
-            p.ortalama_puan, p.degerlendirme_sayisi::int,
-            (SELECT count(*)::int FROM v_islem_detay v WHERE v.satici_id = k.id AND v.islem_durum = 'tamamlandi') AS tamamlanan_satis,
-            (SELECT count(*)::int FROM v_islem_detay v WHERE v.alici_id = k.id AND v.islem_durum = 'tamamlandi') AS tamamlanan_alis
-       FROM kullanici k
-       JOIN universite u ON u.id = k.universite_id
-       JOIN v_kullanici_puan p ON p.kullanici_id = k.id
-      WHERE k.id = $1 AND k.silinme_tarihi IS NULL`,
-    [id],
-  );
+export async function profil(id: number): Promise<Profil | null> {
+  const v = t.vIslemDetay;
+  const [p] = await vt()
+    .select({
+      id: t.kullanici.id,
+      ad_soyad: t.kullanici.adSoyad,
+      rol: t.kullanici.rol,
+      aktif_mi: t.kullanici.aktifMi,
+      olusturma_tarihi: t.kullanici.olusturmaTarihi,
+      universite_id: t.universite.id,
+      universite_adi: t.universite.ad,
+      eposta_alan_adi: t.universite.epostaAlanAdi,
+      ogrenci_dogrulandi: sql<boolean>`${t.kullanici.ogrenciDogrulamaTarihi} IS NOT NULL`,
+      ortalama_puan: t.vKullaniciPuan.ortalamaPuan,
+      degerlendirme_sayisi: t.vKullaniciPuan.degerlendirmeSayisi,
+      tamamlanan_satis: vt().$count(v, and(eq(v.saticiId, t.kullanici.id), eq(v.islemDurum, "tamamlandi"))),
+      tamamlanan_alis: vt().$count(v, and(eq(v.aliciId, t.kullanici.id), eq(v.islemDurum, "tamamlandi"))),
+    })
+    .from(t.kullanici)
+    .innerJoin(t.universite, eq(t.universite.id, t.kullanici.universiteId))
+    .innerJoin(t.vKullaniciPuan, eq(t.vKullaniciPuan.kullaniciId, t.kullanici.id))
+    .where(and(eq(t.kullanici.id, id), isNull(t.kullanici.silinmeTarihi)));
+  return p ?? null;
 }
 
 // ---------------------------------------------------------------- Engelleme
 
 export async function engelle(engelleyenId: number, engellenenId: number): Promise<void> {
-  await sorgu(`INSERT INTO kullanici_engel (engelleyen_id, engellenen_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
-    engelleyenId,
-    engellenenId,
-  ]);
+  // İdempotent: zaten engelliyse sessizce geç
+  await vt().insert(t.kullaniciEngel).values({ engelleyenId, engellenenId }).onConflictDoNothing();
 }
 
 export async function engeliKaldir(engelleyenId: number, engellenenId: number): Promise<void> {
-  await sorgu(`DELETE FROM kullanici_engel WHERE engelleyen_id = $1 AND engellenen_id = $2`, [
-    engelleyenId,
-    engellenenId,
-  ]);
+  await vt()
+    .delete(t.kullaniciEngel)
+    .where(and(eq(t.kullaniciEngel.engelleyenId, engelleyenId), eq(t.kullaniciEngel.engellenenId, engellenenId)));
 }
 
 /** a ile b arasındaki engel durumu (iki yön ayrı) */
 export async function engelDurumu(a: number, b: number): Promise<{ benEngelledim: boolean; beniEngelledi: boolean }> {
-  const s = await tekSatir<{ ben: boolean; o: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM kullanici_engel WHERE engelleyen_id = $1 AND engellenen_id = $2) AS ben,
-            EXISTS (SELECT 1 FROM kullanici_engel WHERE engelleyen_id = $2 AND engellenen_id = $1) AS o`,
-    [a, b],
-  );
-  return { benEngelledim: !!s?.ben, beniEngelledi: !!s?.o };
+  const satirlar = await vt()
+    .select({ engelleyen: t.kullaniciEngel.engelleyenId })
+    .from(t.kullaniciEngel)
+    .where(
+      or(
+        and(eq(t.kullaniciEngel.engelleyenId, a), eq(t.kullaniciEngel.engellenenId, b)),
+        and(eq(t.kullaniciEngel.engelleyenId, b), eq(t.kullaniciEngel.engellenenId, a)),
+      ),
+    );
+  return {
+    benEngelledim: satirlar.some((s) => s.engelleyen === a),
+    beniEngelledi: satirlar.some((s) => s.engelleyen === b),
+  };
 }
 
 export function engellediklerim(
   kullaniciId: number,
 ): Promise<{ id: number; ad_soyad: string; olusturma_tarihi: Date }[]> {
-  return sorgu(
-    `SELECT k.id, k.ad_soyad, e.olusturma_tarihi
-       FROM kullanici_engel e JOIN kullanici k ON k.id = e.engellenen_id
-      WHERE e.engelleyen_id = $1
-      ORDER BY e.olusturma_tarihi DESC`,
-    [kullaniciId],
-  );
+  return vt()
+    .select({
+      id: t.kullanici.id,
+      ad_soyad: t.kullanici.adSoyad,
+      olusturma_tarihi: t.kullaniciEngel.olusturmaTarihi,
+    })
+    .from(t.kullaniciEngel)
+    .innerJoin(t.kullanici, eq(t.kullanici.id, t.kullaniciEngel.engellenenId))
+    .where(eq(t.kullaniciEngel.engelleyenId, kullaniciId))
+    .orderBy(desc(t.kullaniciEngel.olusturmaTarihi));
 }
 
 // ---------------------------------------------------------------- Hesap silme
@@ -126,33 +154,34 @@ export function engellediklerim(
 /**
  * Kişisel veriyi anonimleştirir: ad, e-posta ve şifre geri döndürülemez biçimde değişir.
  * Satır kalır; çünkü tamamlanmış alım-satımlar ve değerlendirmeler karşı tarafın geçmişidir.
- * Yeni e-posta üniversite alan adıyla biter (veritabanı kuralı) ama kimseye ait değildir.
+ * Yeni e-posta hiçbir gerçek alan adına ait değildir (.invalid).
  */
 export async function hesabiAnonimlestir(id: number, rastgeleHash: string, istemci: Istemci): Promise<void> {
-  await sorgu(
-    `UPDATE kullanici k
-        SET ad_soyad = 'Silinmiş Kullanıcı',
-            eposta = 'silinmis-' || k.id || '-' || substr(md5(random()::text), 1, 8) || '@silinmis.invalid',
-            ogrenci_eposta = NULL,
-            ogrenci_dogrulama_tarihi = NULL,
-            eposta_dogrulama_tarihi = NULL,
-            sifre_hash = $2,
-            aktif_mi = false,
-            silinme_tarihi = now()
-      WHERE k.id = $1`,
-    [id, rastgeleHash],
-    istemci,
-  );
+  await istemci
+    .update(t.kullanici)
+    .set({
+      adSoyad: "Silinmiş Kullanıcı",
+      eposta: sql`'silinmis-' || ${t.kullanici.id} || '-' || substr(md5(random()::text), 1, 8) || '@silinmis.invalid'`,
+      ogrenciEposta: null,
+      ogrenciDogrulamaTarihi: null,
+      epostaDogrulamaTarihi: null,
+      sifreHash: rastgeleHash,
+      aktifMi: false,
+      silinmeTarihi: sql`now()`,
+    })
+    .where(eq(t.kullanici.id, id));
 }
 
 /** Hesap silinirken: kişiye ait, başkasının geçmişi olmayan kayıtlar silinir */
 export async function kisiselKayitlariSil(id: number, istemci: Istemci): Promise<void> {
-  await sorgu(`DELETE FROM oturum WHERE kullanici_id = $1`, [id], istemci);
-  await sorgu(`DELETE FROM favori WHERE kullanici_id = $1`, [id], istemci);
-  await sorgu(`DELETE FROM bildirim WHERE kullanici_id = $1`, [id], istemci);
-  await sorgu(`DELETE FROM kullanici_engel WHERE engelleyen_id = $1 OR engellenen_id = $1`, [id], istemci);
-  await sorgu(`DELETE FROM dogrulama_kodu WHERE kullanici_id = $1`, [id], istemci);
-  await sorgu(`UPDATE ilan_goruntulenme SET kullanici_id = NULL WHERE kullanici_id = $1`, [id], istemci);
+  await istemci.delete(t.oturum).where(eq(t.oturum.kullaniciId, id));
+  await istemci.delete(t.favori).where(eq(t.favori.kullaniciId, id));
+  await istemci.delete(t.bildirim).where(eq(t.bildirim.kullaniciId, id));
+  await istemci
+    .delete(t.kullaniciEngel)
+    .where(or(eq(t.kullaniciEngel.engelleyenId, id), eq(t.kullaniciEngel.engellenenId, id)));
+  await istemci.delete(t.dogrulamaKodu).where(eq(t.dogrulamaKodu.kullaniciId, id));
+  await istemci.update(t.ilanGoruntulenme).set({ kullaniciId: null }).where(eq(t.ilanGoruntulenme.kullaniciId, id));
 }
 
 // ---------------------------------------------------------------- Admin
@@ -170,32 +199,61 @@ export type KullaniciListeSatiri = {
   acik_sikayet: number;
 };
 
-export function kullaniciAra(aramaKalibi: string | null, limit: number, offset: number) {
-  return sorgu<KullaniciListeSatiri & { toplam: number }>(
-    `SELECT k.id, k.ad_soyad, k.eposta, k.rol, k.aktif_mi, k.silinme_tarihi, k.olusturma_tarihi, u.ad AS universite_adi,
-            (SELECT count(*)::int FROM ilan il WHERE il.satici_id = k.id) AS ilan_sayisi,
-            (SELECT count(*)::int FROM sikayet s
-              WHERE s.durum = 'acik'
-                AND (s.sikayet_edilen_id = k.id OR s.ilan_id IN (SELECT id FROM ilan WHERE satici_id = k.id))) AS acik_sikayet,
-            count(*) OVER ()::int AS toplam
-       FROM kullanici k JOIN universite u ON u.id = k.universite_id
-      WHERE k.silinme_tarihi IS NULL
-        AND ($1::text IS NULL OR k.ad_soyad ILIKE $1 ESCAPE '\\' OR k.eposta ILIKE $1 ESCAPE '\\')
-      ORDER BY k.olusturma_tarihi DESC
-      LIMIT $2 OFFSET $3`,
-    [aramaKalibi, limit, offset],
-  );
+/** Yönetim: ad ya da e-postada arama (kalıp servis tarafından kaçışlanmış ILIKE kalıbı), en yeni üstte */
+export function kullaniciAra(
+  aramaKalibi: string | null,
+  limit: number,
+  offset: number,
+): Promise<(KullaniciListeSatiri & { toplam: number })[]> {
+  const k = t.kullanici;
+  const kendiIlanlari = vt().select({ id: t.ilan.id }).from(t.ilan).where(eq(t.ilan.saticiId, k.id));
+  return vt()
+    .select({
+      id: k.id,
+      ad_soyad: k.adSoyad,
+      eposta: k.eposta,
+      rol: k.rol,
+      aktif_mi: k.aktifMi,
+      silinme_tarihi: k.silinmeTarihi,
+      olusturma_tarihi: k.olusturmaTarihi,
+      universite_adi: t.universite.ad,
+      ilan_sayisi: vt().$count(t.ilan, eq(t.ilan.saticiId, k.id)),
+      acik_sikayet: vt().$count(
+        t.sikayet,
+        and(
+          eq(t.sikayet.durum, "acik"),
+          or(eq(t.sikayet.sikayetEdilenId, k.id), inArray(t.sikayet.ilanId, kendiIlanlari)),
+        ),
+      ),
+      // Sayfalama: toplam sonuç sayısı ayrı sorgu gerektirmeden pencere fonksiyonuyla
+      toplam: sql<number>`count(*) OVER ()`.mapWith(Number),
+    })
+    .from(k)
+    .innerJoin(t.universite, eq(t.universite.id, k.universiteId))
+    .where(
+      and(
+        isNull(k.silinmeTarihi),
+        aramaKalibi ? or(ilike(k.adSoyad, aramaKalibi), ilike(k.eposta, aramaKalibi)) : undefined,
+      ),
+    )
+    .orderBy(desc(k.olusturmaTarihi))
+    .limit(limit)
+    .offset(offset);
 }
 
-export function kullaniciRolu(
+export async function kullaniciRolu(
   id: number,
-  istemci?: Istemci,
+  istemci: Istemci = vt(),
 ): Promise<{ rol: Rol; aktif_mi: boolean; silinme_tarihi: Date | null } | null> {
-  return tekSatir(`SELECT rol, aktif_mi, silinme_tarihi FROM kullanici WHERE id = $1`, [id], istemci);
+  const [k] = await istemci
+    .select({ rol: t.kullanici.rol, aktif_mi: t.kullanici.aktifMi, silinme_tarihi: t.kullanici.silinmeTarihi })
+    .from(t.kullanici)
+    .where(eq(t.kullanici.id, id));
+  return k ?? null;
 }
 
 export async function aktiflikYaz(id: number, aktif: boolean, istemci: Istemci): Promise<void> {
-  await sorgu(`UPDATE kullanici SET aktif_mi = $2 WHERE id = $1`, [id, aktif], istemci);
+  await istemci.update(t.kullanici).set({ aktifMi: aktif }).where(eq(t.kullanici.id, id));
 }
 
 // ---------------------------------------------------------------- Doğrulama
@@ -213,55 +271,74 @@ export type DogrulamaBilgisi = {
   aktif_mi: boolean;
 };
 
-export function dogrulamaBilgisi(id: number, istemci?: Istemci): Promise<DogrulamaBilgisi | null> {
-  return tekSatir<DogrulamaBilgisi>(
-    `SELECT k.id, k.ad_soyad, k.eposta, k.eposta_dogrulama_tarihi, k.ogrenci_eposta, k.ogrenci_dogrulama_tarihi,
-            k.universite_id, u.ad AS universite_adi, u.eposta_alan_adi, k.aktif_mi
-       FROM kullanici k JOIN universite u ON u.id = k.universite_id
-      WHERE k.id = $1 AND k.silinme_tarihi IS NULL`,
-    [id],
-    istemci,
-  );
+export async function dogrulamaBilgisi(id: number, istemci: Istemci = vt()): Promise<DogrulamaBilgisi | null> {
+  const [b] = await istemci
+    .select({
+      id: t.kullanici.id,
+      ad_soyad: t.kullanici.adSoyad,
+      eposta: t.kullanici.eposta,
+      eposta_dogrulama_tarihi: t.kullanici.epostaDogrulamaTarihi,
+      ogrenci_eposta: t.kullanici.ogrenciEposta,
+      ogrenci_dogrulama_tarihi: t.kullanici.ogrenciDogrulamaTarihi,
+      universite_id: t.kullanici.universiteId,
+      universite_adi: t.universite.ad,
+      eposta_alan_adi: t.universite.epostaAlanAdi,
+      aktif_mi: t.kullanici.aktifMi,
+    })
+    .from(t.kullanici)
+    .innerJoin(t.universite, eq(t.universite.id, t.kullanici.universiteId))
+    .where(and(eq(t.kullanici.id, id), isNull(t.kullanici.silinmeTarihi)));
+  return b ?? null;
 }
 
-export async function epostaDogrulandiYaz(id: number, istemci?: Istemci): Promise<void> {
-  await sorgu(
-    `UPDATE kullanici SET eposta_dogrulama_tarihi = COALESCE(eposta_dogrulama_tarihi, now()) WHERE id = $1`,
-    [id],
-    istemci,
-  );
+export async function epostaDogrulandiYaz(id: number, istemci: Istemci = vt()): Promise<void> {
+  await istemci
+    .update(t.kullanici)
+    .set({ epostaDogrulamaTarihi: sql`COALESCE(${t.kullanici.epostaDogrulamaTarihi}, now())` })
+    .where(eq(t.kullanici.id, id));
 }
 
 /** Okul adresini doğrulanmış olarak yazar. Başka hesapta varsa unique index 23505 fırlatır. */
-export async function ogrenciDogrulandiYaz(id: number, ogrenciEposta: string, istemci?: Istemci): Promise<void> {
-  await sorgu(
-    `UPDATE kullanici SET ogrenci_eposta = $2, ogrenci_dogrulama_tarihi = now() WHERE id = $1`,
-    [id, ogrenciEposta],
-    istemci,
-  );
+export async function ogrenciDogrulandiYaz(id: number, ogrenciEposta: string, istemci: Istemci = vt()): Promise<void> {
+  await istemci
+    .update(t.kullanici)
+    .set({ ogrenciEposta, ogrenciDogrulamaTarihi: sql`now()` })
+    .where(eq(t.kullanici.id, id));
 }
 
 /** Bu okul adresi başka bir hesapta kayıtlı mı (doğrulanmış ya da eski kayıttan kalma) */
 export async function ogrenciEpostasiBaskasindaMi(id: number, ogrenciEposta: string): Promise<boolean> {
-  return !!(await tekSatir(
-    `SELECT 1 FROM kullanici WHERE lower(ogrenci_eposta) = lower($2) AND id <> $1 AND silinme_tarihi IS NULL`,
-    [id, ogrenciEposta],
-  ));
+  const s = await vt()
+    .select({ id: t.kullanici.id })
+    .from(t.kullanici)
+    .where(
+      and(
+        sql`${kucuk(t.kullanici.ogrenciEposta)} = lower(${ogrenciEposta})`,
+        ne(t.kullanici.id, id),
+        isNull(t.kullanici.silinmeTarihi),
+      ),
+    )
+    .limit(1);
+  return s.length > 0;
 }
 
 export async function ogrenciDogrulandiMi(id: number): Promise<boolean> {
-  return !!(await tekSatir(`SELECT 1 FROM kullanici WHERE id = $1 AND ogrenci_dogrulama_tarihi IS NOT NULL`, [id]));
+  const s = await vt()
+    .select({ id: t.kullanici.id })
+    .from(t.kullanici)
+    .where(and(eq(t.kullanici.id, id), isNotNull(t.kullanici.ogrenciDogrulamaTarihi)));
+  return s.length > 0;
 }
 
 /** Şifre sıfırlama: giriş adresi ya da doğrulanmış okul adresiyle hesabı bul */
-export function sifirlanacakHesap(eposta: string): Promise<{ id: number; ad_soyad: string; aktif_mi: boolean } | null> {
-  return tekSatir(
-    `SELECT id, ad_soyad, aktif_mi
-       FROM kullanici
-      WHERE silinme_tarihi IS NULL
-        AND (lower(eposta) = lower($1) OR (lower(ogrenci_eposta) = lower($1) AND ogrenci_dogrulama_tarihi IS NOT NULL))
-      ORDER BY (lower(eposta) = lower($1)) DESC
-      LIMIT 1`,
-    [eposta],
-  );
+export async function sifirlanacakHesap(
+  eposta: string,
+): Promise<{ id: number; ad_soyad: string; aktif_mi: boolean } | null> {
+  const [k] = await vt()
+    .select({ id: t.kullanici.id, ad_soyad: t.kullanici.adSoyad, aktif_mi: t.kullanici.aktifMi })
+    .from(t.kullanici)
+    .where(and(isNull(t.kullanici.silinmeTarihi), or(epostaEsit(eposta), dogrulanmisOkulAdresiEsit(eposta))))
+    .orderBy(desc(epostaEsit(eposta)))
+    .limit(1);
+  return k ?? null;
 }
