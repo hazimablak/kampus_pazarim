@@ -12,6 +12,7 @@ import {
 import { AksiyonButonu } from "@/components/AksiyonButonu";
 import { AksiyonFormu, Alan, GonderButonu } from "@/components/AksiyonFormu";
 import { girdiSinifi } from "@/components/stiller";
+import { KodGirdisi } from "@/components/KodGirdisi";
 import { Kart, LinkButon, Uyari } from "@/components/ui";
 
 export const metadata = { title: "Hesabını doğrula" };
@@ -20,15 +21,7 @@ export const metadata = { title: "Hesabını doğrula" };
 function KodAlani({ kimlik }: { kimlik: string }) {
   return (
     <Alan ad="kod" kimlik={kimlik} etiket="6 haneli kod">
-      <input
-        id={kimlik}
-        name="kod"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={7}
-        placeholder="••••••"
-        className={`${girdiSinifi} rakam max-w-48 text-center text-xl tracking-[0.4em]`}
-      />
+      <KodGirdisi id={kimlik} />
     </Alan>
   );
 }
