@@ -8,7 +8,7 @@ import { hataSonucu, type AksiyonSonucu } from "./sonuc";
 
 // Yönetim paneli adaptörleri. Yetki her serviste adminGerekli ile yeniden kontrol edilir.
 
-async function calistir(fn: () => Promise<void>, mesaj: string, yol: string): Promise<AksiyonSonucu> {
+async function calistir(fn: () => Promise<unknown>, mesaj: string, yol: string): Promise<AksiyonSonucu> {
   try {
     await fn();
   } catch (e) {

@@ -24,7 +24,8 @@
     "db:seed:demo": "node --env-file-if-exists=.env.local scripts/db.mjs seed demo",
     "db:reset": "node --env-file-if-exists=.env.local scripts/db.mjs reset",
     "db:test": "node --env-file-if-exists=.env.local scripts/db.mjs test",
-    "db:yonetici": "node --env-file-if-exists=.env.local scripts/db.mjs yonetici"
+    "db:yonetici": "node --env-file-if-exists=.env.local scripts/db.mjs yonetici",
+    "api:postman": "npx -y newman@6.2.1 run docs/api/kampus-pazarim.postman_collection.json"
   },
   "dependencies": {
     "@vercel/blob": "2.9.0",

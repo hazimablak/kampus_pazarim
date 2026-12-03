@@ -1,0 +1,1624 @@
+{
+  "info": {
+    "name": "Kampüs Pazarım API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Kampüs Pazarım REST API (PROJE_PLANI.md §8). Yerelde demo verisiyle: npm run db:reset && npm run dev, sonra Run collection. Ayrıntı: docs/api/README.md"
+  },
+  "variable": [
+    {
+      "key": "taban",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "demoSifre",
+      "value": "Demo1234"
+    },
+    {
+      "key": "saticiEposta",
+      "value": "ayse.yilmaz@ogr.siirt.edu.tr"
+    },
+    {
+      "key": "aliciEposta",
+      "value": "mehmet.demir@ogr.siirt.edu.tr"
+    },
+    {
+      "key": "adminEposta",
+      "value": "admin@siirt.edu.tr"
+    },
+    {
+      "key": "kategoriId",
+      "value": ""
+    },
+    {
+      "key": "noktaId",
+      "value": ""
+    },
+    {
+      "key": "ilanId",
+      "value": ""
+    },
+    {
+      "key": "teklifId",
+      "value": ""
+    },
+    {
+      "key": "islemId",
+      "value": ""
+    },
+    {
+      "key": "bulusmaZamani",
+      "value": ""
+    },
+    {
+      "key": "yeniKategoriId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Auth",
+      "item": [
+        {
+          "name": "Kayıt (yeni hesap)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/kayit",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "kayit"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adSoyad\": \"Postman Deneme\",\n  \"eposta\": \"postman{{$timestamp}}@gmail.com\",\n  \"sifre\": \"guvenli123\",\n  \"universiteId\": 1\n}"
+            },
+            "description": "Doğrulama kodu e-postaya gider (yerelde sunucu konsoluna yazılır). Kodu POST /api/auth/dogrulama/eposta ile gönder."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));",
+                  "pm.test(\"Location başlığı\", () => pm.response.to.have.header(\"Location\", \"/api/auth/ben\"));",
+                  "pm.test(\"e-posta henüz doğrulanmadı\", () => pm.expect(pm.response.json().veri.epostaDogrulandi).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Doğrulama durumu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/dogrulama",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "dogrulama"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-postayı doğrula (kodu konsoldan al)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/dogrulama/eposta",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "dogrulama", "eposta"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kod\": \"000000\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 ya da yanlış kod için 400\", () => pm.expect([200, 400]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çıkış",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/cikis",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "cikis"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hatalı giriş → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/giris",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "giris"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"yok@gmail.com\",\n  \"sifre\": \"yanlis123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"hata kodu DOGRULAMA\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"DOGRULAMA\"));",
+                  "pm.test(\"tek mesaj (kullanıcı var mı belli etmez)\", () => pm.expect(pm.response.json().hata.mesaj).to.eql(\"E-posta veya şifre hatalı.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ben (girişsiz) → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/ben",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "ben"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"hata kodu OTURUM_YOK\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"OTURUM_YOK\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Katalog (herkese açık)",
+      "item": [
+        {
+          "name": "Üniversiteler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/universiteler",
+              "host": ["{{taban}}"],
+              "path": ["api", "universiteler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kategoriler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/kategoriler",
+              "host": ["{{taban}}"],
+              "path": ["api", "kategoriler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "const k = pm.response.json().veri.find((x) => x.ad === \"Ders Kitabı\");",
+                  "pm.test(\"Ders Kitabı alt kategorisi var\", () => pm.expect(k).to.be.an(\"object\"));",
+                  "pm.collectionVariables.set(\"kategoriId\", k.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siirt buluşma noktaları",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/universiteler/1/bulusma-noktalari",
+              "host": ["{{taban}}"],
+              "path": ["api", "universiteler", "1", "bulusma-noktalari"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"noktaId\", pm.response.json().veri[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Popüler ilanlar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/istatistik/populer?uni=1",
+              "host": ["{{taban}}"],
+              "path": ["api", "istatistik", "populer"],
+              "query": [
+                {
+                  "key": "uni",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trend kategoriler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/istatistik/trend-kategoriler",
+              "host": ["{{taban}}"],
+              "path": ["api", "istatistik", "trend-kategoriler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İlan ara (sayfalı)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar?q=kitap&uni=tum&sirala=fiyat_artan&sayfa=1",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "kitap"
+                },
+                {
+                  "key": "uni",
+                  "value": "tum"
+                },
+                {
+                  "key": "sirala",
+                  "value": "fiyat_artan"
+                },
+                {
+                  "key": "sayfa",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "const g = pm.response.json();",
+                  "pm.test(\"liste gövdesi { veri, sayfa, sayfaBoyutu, toplam }\", () => pm.expect(g).to.include.all.keys(\"veri\", \"sayfa\", \"sayfaBoyutu\", \"toplam\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SQL Injection denemesi → 0 sonuç",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar?q=' OR 1=1 --&uni=tum",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "' OR 1"
+                },
+                {
+                  "key": "uni",
+                  "value": "tum"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"saldırı metni yalnızca metin\", () => pm.expect(pm.response.json().toplam).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Ana senaryo: ilan → teklif → kabul → teslim → değerlendirme",
+      "item": [
+        {
+          "name": "Giriş — satıcı (Ayşe)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/giris",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "giris"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{saticiEposta}}\",\n  \"sifre\": \"{{demoSifre}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));",
+                  "pm.test(\"oturum çerezi geldi\", () => pm.expect(pm.cookies.has(\"oturum\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İlan oluştur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baslik\": \"Postman — Veri Yapıları kitabı\",\n  \"aciklama\": \"Temiz, notsuz.\",\n  \"fiyat\": \"350\",\n  \"kategoriId\": \"{{kategoriId}}\",\n  \"urunDurumu\": \"iyi\",\n  \"gorseller\": [\n    \"/demo/kitap-1.webp\"\n  ]\n}"
+            },
+            "description": "Gerçek fotoğraf için önce POST /api/yukleme (form-data, alan: dosya); dönen url'yi gorseller'e yaz. Demo verisinde /demo/ görselleri kullanılabilir."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 201\", () => pm.response.to.have.status(201));",
+                  "const v = pm.response.json().veri;",
+                  "pm.collectionVariables.set(\"ilanId\", v.id);",
+                  "pm.test(\"Location\", () => pm.response.to.have.header(\"Location\", `/api/ilanlar/${v.id}`));",
+                  "pm.test(\"fiyat metin olarak (kuruş hassasiyeti)\", () => pm.expect(v.fiyat).to.eql(\"350.00\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İlanı kısmen düzenle (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fiyat\": \"325,50\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"yalnızca fiyat değişti\", () => { const v = pm.response.json().veri; pm.expect(v.fiyat).to.eql(\"325.50\"); pm.expect(v.baslik).to.include(\"Veri Yapıları\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kendi ilanına teklif → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}/teklifler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}", "teklifler"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tutar\": 300\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"hata kodu CAKISMA\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"CAKISMA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çıkış",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/cikis",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "cikis"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Girişsiz teklif → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}/teklifler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}", "teklifler"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tutar\": 300\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"hata kodu OTURUM_YOK\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"OTURUM_YOK\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giriş — alıcı (Mehmet)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/giris",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "giris"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{aliciEposta}}\",\n  \"sifre\": \"{{demoSifre}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));",
+                  "pm.test(\"oturum çerezi geldi\", () => pm.expect(pm.cookies.has(\"oturum\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başkasının ilanını düzenle → 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fiyat\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"hata kodu YETKI_YOK\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"YETKI_YOK\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Geçersiz tutar → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}/teklifler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}", "teklifler"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tutar\": \"abc\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"hata kodu DOGRULAMA\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"DOGRULAMA\"));",
+                  "pm.test(\"alan bazlı mesaj\", () => pm.expect(pm.response.json().hata.alanlar).to.have.property(\"tutar\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teklif ver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}/teklifler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}", "teklifler"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tutar\": 300,\n  \"mesaj\": \"Yarın öğlen alabilirim.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"teklifId\", pm.response.json().veri.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Favoriye ekle (idempotent)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}/favori",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}", "favori"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çıkış",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/cikis",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "cikis"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giriş — satıcı (Ayşe)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/giris",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "giris"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{saticiEposta}}\",\n  \"sifre\": \"{{demoSifre}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));",
+                  "pm.test(\"oturum çerezi geldi\", () => pm.expect(pm.cookies.has(\"oturum\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gelen teklifler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}/teklifler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}", "teklifler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"teklif listede\", () => pm.expect(pm.response.json().veri.map((t) => t.id)).to.include(pm.collectionVariables.get(\"teklifId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bildirimlerim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ben/bildirimler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ben", "bildirimler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"yeni teklif bildirimi\", () => pm.expect(pm.response.json().veri[0].tur).to.eql(\"yeni_teklif\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teklifi kabul et (buluşma ayarla)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/teklifler/{{teklifId}}/kabul",
+              "host": ["{{taban}}"],
+              "path": ["api", "teklifler", "{{teklifId}}", "kabul"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bulusmaNoktasiId\": \"{{noktaId}}\",\n  \"bulusmaZamani\": \"{{bulusmaZamani}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Yarın 14:00, Türkiye saati (\"YYYY-MM-DDTHH:mm\")",
+                  "const d = new Date(Date.now() + 27 * 3600 * 1000);",
+                  "pm.collectionVariables.set(\"bulusmaZamani\", d.toISOString().slice(0, 11) + \"14:00\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 201\", () => pm.response.to.have.status(201));",
+                  "const v = pm.response.json().veri;",
+                  "pm.collectionVariables.set(\"islemId\", v.islemId);",
+                  "pm.test(\"işlem bekliyor\", () => pm.expect(v.islemDurum).to.eql(\"bekliyor\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teslim edildi",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/islemler/{{islemId}}/tamamla",
+              "host": ["{{taban}}"],
+              "path": ["api", "islemler", "{{islemId}}", "tamamla"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"tamamlandı\", () => pm.expect(pm.response.json().veri.islemDurum).to.eql(\"tamamlandi\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alıcıyı değerlendir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/islemler/{{islemId}}/degerlendirme",
+              "host": ["{{taban}}"],
+              "path": ["api", "islemler", "{{islemId}}", "degerlendirme"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"puan\": 5,\n  \"yorum\": \"Zamanında geldi, teşekkürler.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 201\", () => pm.response.to.have.status(201));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İkinci değerlendirme → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/islemler/{{islemId}}/degerlendirme",
+              "host": ["{{taban}}"],
+              "path": ["api", "islemler", "{{islemId}}", "degerlendirme"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"puan\": 4\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"hata kodu CAKISMA\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"CAKISMA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Satıldı olarak görünür",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ilanlar/{{ilanId}}",
+              "host": ["{{taban}}"],
+              "path": ["api", "ilanlar", "{{ilanId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"durum satildi\", () => pm.expect(pm.response.json().veri.durum).to.eql(\"satildi\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çıkış",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/cikis",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "cikis"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 · Ben",
+      "item": [
+        {
+          "name": "Giriş — alıcı (Mehmet)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/giris",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "giris"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{aliciEposta}}\",\n  \"sifre\": \"{{demoSifre}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));",
+                  "pm.test(\"oturum çerezi geldi\", () => pm.expect(pm.cookies.has(\"oturum\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İlanlarım",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ben/ilanlar",
+              "host": ["{{taban}}"],
+              "path": ["api", "ben", "ilanlar"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tekliflerim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ben/teklifler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ben", "teklifler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"verdiklerim ve gelenler\", () => pm.expect(pm.response.json().veri).to.have.all.keys(\"verdiklerim\", \"gelenler\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alım-satımlarım",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ben/islemler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ben", "islemler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Favorilerim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/ben/favoriler",
+              "host": ["{{taban}}"],
+              "path": ["api", "ben", "favoriler"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bildirimleri okundu say",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/ben/bildirimler/okundu",
+              "host": ["{{taban}}"],
+              "path": ["api", "ben", "bildirimler", "okundu"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Herkese açık profil (Ayşe)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/kullanicilar/2",
+              "host": ["{{taban}}"],
+              "path": ["api", "kullanicilar", "2"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"e-posta yok (gizlilik)\", () => pm.expect(pm.response.text()).to.not.include(\"@\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Şikâyet: hedef yok → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/sikayetler",
+              "host": ["{{taban}}"],
+              "path": ["api", "sikayetler"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sebep\": \"diger\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"hata kodu DOGRULAMA\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"DOGRULAMA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci yönetim paneline → 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/admin/ozet",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "ozet"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"hata kodu YETKI_YOK\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"YETKI_YOK\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çıkış",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/cikis",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "cikis"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 · Yönetim",
+      "item": [
+        {
+          "name": "Giriş — yönetici",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/auth/giris",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "giris"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{adminEposta}}\",\n  \"sifre\": \"{{demoSifre}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));",
+                  "pm.test(\"oturum çerezi geldi\", () => pm.expect(pm.cookies.has(\"oturum\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Özet",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/admin/ozet",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "ozet"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kullanıcı ara",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/admin/kullanicilar?q=ogr.siirt&sayfa=1",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "kullanicilar"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "ogr.siirt"
+                },
+                {
+                  "key": "sayfa",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"sayfalı\", () => pm.expect(pm.response.json()).to.include.all.keys(\"veri\", \"toplam\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Açık şikâyetler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/admin/sikayetler?durum=acik",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "sikayetler"],
+              "query": [
+                {
+                  "key": "durum",
+                  "value": "acik"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kategori ekle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/admin/kategoriler",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "kategoriler"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"Postman Kategori {{$timestamp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"yeniKategoriId\", pm.response.json().veri.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kategori adını değiştir",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{taban}}/api/admin/kategoriler/{{yeniKategoriId}}",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "kategoriler", "{{yeniKategoriId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"Postman Kategori (düzenlendi) {{$timestamp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 200\", () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İlanı olan kategoriyi sil → 409",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/admin/kategoriler/{{kategoriId}}",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "kategoriler", "{{kategoriId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"hata kodu CAKISMA\", () => pm.expect(pm.response.json().hata.kod).to.eql(\"CAKISMA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kategoriyi sil",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/admin/kategoriler/{{yeniKategoriId}}",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "kategoriler", "{{yeniKategoriId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buluşma noktaları",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/admin/bulusma-noktalari",
+              "host": ["{{taban}}"],
+              "path": ["api", "admin", "bulusma-noktalari"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"durum 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gövde { veri }\", () => pm.expect(pm.response.json()).to.have.property(\"veri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çıkış",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{taban}}/api/auth/cikis",
+              "host": ["{{taban}}"],
+              "path": ["api", "auth", "cikis"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"durum 204\", () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
