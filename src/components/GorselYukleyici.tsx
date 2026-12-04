@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, LoaderCircle, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, LoaderCircle, TriangleAlert, X } from "lucide-react";
 
 const EN_FAZLA = 8;
 const EN_UZUN_KENAR = 1600;
@@ -57,7 +57,9 @@ export function GorselYukleyici({
     baslangic.map((url) => ({ anahtar: url, url, onizleme: url })),
   );
   const girdi = useRef<HTMLInputElement>(null);
+  const kamera = useRef<HTMLInputElement>(null);
   const kimlik = useId();
+  const kameraKimlik = useId();
   const yukleniyor = gorseller.some((g) => !g.url && !g.hata);
 
   useEffect(() => onYukleniyor?.(yukleniyor), [yukleniyor, onYukleniyor]);
@@ -85,6 +87,7 @@ export function GorselYukleyici({
         );
     }
     if (girdi.current) girdi.current.value = "";
+    if (kamera.current) kamera.current.value = "";
   }
 
   const tasi = (i: number, yon: -1 | 1) =>
@@ -162,7 +165,7 @@ export function GorselYukleyici({
               className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-300 bg-white text-center text-xs font-medium text-stone-600 transition hover:border-marka-500 hover:bg-marka-50 hover:text-marka-800"
             >
               <ImagePlus className="size-6" aria-hidden />
-              Fotoğraf ekle
+              Galeriden ekle
               <span className="font-normal text-stone-500">
                 {gorseller.length}/{EN_FAZLA}
               </span>
@@ -173,6 +176,27 @@ export function GorselYukleyici({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
+              className="sr-only"
+              onChange={(e) => dosyalarSecildi(e.target.files)}
+            />
+          </li>
+        )}
+        {gorseller.length < EN_FAZLA && (
+          // Telefonda doğrudan arka kamerayı açar; masaüstünde kamera girdisi anlamsız olduğundan gizli
+          <li className="hidden pointer-coarse:block">
+            <label
+              htmlFor={kameraKimlik}
+              className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-300 bg-white text-center text-xs font-medium text-stone-600 transition hover:border-marka-500 hover:bg-marka-50 hover:text-marka-800"
+            >
+              <Camera className="size-6" aria-hidden />
+              Fotoğraf çek
+            </label>
+            <input
+              ref={kamera}
+              id={kameraKimlik}
+              type="file"
+              accept="image/*"
+              capture="environment"
               className="sr-only"
               onChange={(e) => dosyalarSecildi(e.target.files)}
             />
