@@ -174,7 +174,7 @@ export function GorselYukleyici({
               ref={girdi}
               id={kimlik}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*"
               multiple
               className="sr-only"
               onChange={(e) => dosyalarSecildi(e.target.files)}
