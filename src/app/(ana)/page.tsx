@@ -155,7 +155,11 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
 
 function Karsilama() {
   const maddeler = [
-    { ikon: School, baslik: "Doğrulanmış öğrenciler", metin: "İlan ve teklif için okul e-postasıyla doğrulama şart." },
+    {
+      ikon: School,
+      baslik: "Kimin öğrenci olduğu belli",
+      metin: "Okul e-postasını doğrulayanın ilanında rozet görünür.",
+    },
     { ikon: MapPinned, baslik: "Kampüste buluş", metin: "Satıcı, kampüsteki kalabalık bir noktayı seçer." },
     { ikon: Handshake, baslik: "Görmeden ödeme yok", metin: "Kargo yok, komisyon yok; ürünü görüp elden ödersin." },
   ];

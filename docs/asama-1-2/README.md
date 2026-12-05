@@ -12,7 +12,7 @@ Güncel tasarım: [`../veritabani-tasarimi.md`](../veritabani-tasarimi.md) · ER
 | Konu | Raporda (5 Kasım) | Şimdi (v1.0) | Neden |
 |---|---|---|---|
 | Tablo sayısı | 15 | 17: + `kullanici_engel`, `dogrulama_kodu` | Engelleme Google Play'in kullanıcı içerikli uygulama şartı; e-posta doğrulaması |
-| Kayıt | Yalnızca okul e-postası (`@siirt.edu.tr`) | Her e-posta; okul adresi ayrıca kodla doğrulanır, "Doğrulanmış öğrenci" rozeti. İlan ve teklif için doğrulama şart | Öğrencilerin çoğu okul e-postasını kullanmıyor; kod, başkasının adresiyle kaydı da engelliyor |
+| Kayıt | Yalnızca okul e-postası (`@siirt.edu.tr`) | Her e-posta; okul adresi ayrıca kodla doğrulanır, "Doğrulanmış öğrenci" rozeti. İlan ve teklif için e-posta doğrulaması yeter (5 Aralık kararı; okul adresi rozet verir) | Öğrencilerin çoğu okul e-postasını kullanmıyor; kod, başkasının adresiyle kaydı da engelliyor |
 | Hesap silme | Yok | Kişisel veri anonimleşir, alım-satım geçmişi karşı taraf için kalır | KVKK ve Google Play şartı |
 | Şema dosyaları | `0001_sema.sql` | + `0002_engel_hesap_silme.sql`, `0003_eposta_dogrulama.sql` | Uygulanmış migration değiştirilmez, değişiklik yeni dosyayla yapılır |
 | Veri erişimi | Parametreli ham SQL | Drizzle ORM (Aşama 5); ham SQL hâli `asama-3-ham-sql` etiketinde | Ders planı |

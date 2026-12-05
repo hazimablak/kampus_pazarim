@@ -709,11 +709,24 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - Karar: giriş adresi serbest (Gmail olabilir) ve kodla doğrulanır; okul adresi ayrı alanda (`ogrenci_eposta`) bir kez
   kodla doğrulanır → "Doğrulanmış öğrenci". İlan ve teklif için şart; gezinmek, favori serbest. Okul adresiyle kayıt
   olunduysa tek kod ikisini doğrular. Doğrulanmış okul adresiyle de giriş yapılabilir. Bir okul adresi tek hesap.
+  (5 Aralık: "ilan ve teklif için şart" kuralı Faz 3c ile gevşetildi.)
 - Migration 0003: alan adı kuralı (K1) `ogrenci_eposta`'ya taşındı; `dogrulama_kodu` (özet saklanır, 15 dk, 5 deneme,
   yalnızca son kod geçerli). Şifre sıfırlama aynı altyapıyla (kayıtlı/kayıtsız adres aynı cevap).
 - Gönderim: Resend HTTP API; yerelde konsol, testte bellek.
 - Admin hesabı kişisel/şirket adresiyle açılır (mezuniyette okul maili kapanabilir); yönetici için öğrenci doğrulaması
   yalnızca kendisi ilan/teklif verecekse gerekir.
+
+### Faz 3c — Açılış döneminde okul e-postası şart değil (5 Aralık 2026 kararı, Faz 3b'yi gevşetir)
+
+- Sorun: Siirt'te açılış yapıldı ama öğrencilerin çoğunun okul e-postası yok ya da şifresini bilmiyor; ilan çıkmıyor,
+  uygulama boş kalıyor.
+- Karar: ilan ve teklif için **e-postası kodla doğrulanmış hesap** yeter (giriş adresi ya da okul adresi). Öğrenci
+  doğrulaması isteğe bağlı: yapan "Doğrulanmış öğrenci" rozeti alır, yapmayanın ilanında "Öğrenci rozeti yok" yazar.
+  Alıcı kimin öğrenci olduğunu görür.
+- Kapı tek yerde: `hesapDogrulanmisGerekli` (servis) ve `islemYapabilir` (arayüz), `src/server/servisler/dogrulama.ts`.
+  Veritabanı şeması değişmedi.
+- Sonra (kullanıcı çoğalınca): kuralı yeniden sıkılaştırmak ya da gelir modeline bağlamak (ör. okul e-postalı hesap
+  ücretsiz sınırsız, kişisel e-postalı hesap için ilan sınırı / ücretli öne çıkarma). Ayrı karar, ayrı PR.
 
 ### Faz 4 kararları (3 Aralık 2026)
 

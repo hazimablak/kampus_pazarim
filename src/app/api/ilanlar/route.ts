@@ -1,5 +1,5 @@
 // GET  /api/ilanlar — arama: q, uni (sayı | "tum"), kategori, min, max, sirala, sayfa
-// POST /api/ilanlar — ilan oluşturur (doğrulanmış öğrenci). Fotoğraflar önce POST /api/yukleme ile yüklenir.
+// POST /api/ilanlar — ilan oluşturur (e-postası doğrulanmış hesap). Fotoğraflar önce POST /api/yukleme ile yüklenir.
 import * as ilan from "@/server/servisler/ilan";
 import { govdeOku, liste, olusturuldu, sorguParametreleri, uc } from "@/server/api-yardimci";
 

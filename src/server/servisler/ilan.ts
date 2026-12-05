@@ -18,7 +18,7 @@ import { dogrula } from "@/server/dogrulama/ortak";
 import { aramaSemasi, ilanSemasi } from "@/server/dogrulama/pazar";
 import { UygulamaHatasi, pgHatasiCevir } from "@/server/hatalar";
 import { SINIRLAR, sayVeKontrolEt } from "@/server/hiz-siniri";
-import { ogrenciGerekli } from "@/server/servisler/dogrulama";
+import { hesapDogrulanmisGerekli } from "@/server/servisler/dogrulama";
 
 // İlan servisi: arama, ilan yaşam döngüsü (oluştur, düzenle, kaldır, yayınla, sil, engelle), favori, görüntülenme.
 // Yetki ve iş kuralı burada; veri erişimi depoda; değişmezler veritabanında (PROJE_PLANI.md §5.1).
@@ -161,7 +161,7 @@ async function ilanGirdisiHazirla(girdi: unknown): Promise<{ veri: depo.IlanGird
 
 export async function ilanOlustur(aktor: Aktor, girdi: unknown): Promise<{ id: number }> {
   const a = aktorGerekli(aktor);
-  await ogrenciGerekli(a, "İlan vermek");
+  await hesapDogrulanmisGerekli(a, "İlan vermek");
   await sayVeKontrolEt(`ilan:${a.id}`, SINIRLAR.ilan);
   const { veri, gorseller } = await ilanGirdisiHazirla(girdi);
   try {

@@ -212,10 +212,10 @@ export function KampusRozeti({ alanAdi, dogrulandi }: { alanAdi: string; dogrula
       </Rozet>
     </span>
   ) : (
-    <span title="Okul e-postası henüz doğrulanmadı">
+    <span title="Okul e-postası doğrulanmadı">
       <Rozet>
         <School className="size-3.5" aria-hidden />
-        Doğrulanmamış
+        Öğrenci rozeti yok
       </Rozet>
     </span>
   );

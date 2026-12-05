@@ -26,7 +26,7 @@ Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 ("Kampüs Pazarım" ad
 
 ## Öne çıkanlar
 
-- **Güven:** kayıt herhangi bir e-postayla; okul adresi ayrıca kodla doğrulanır ve ilanda "Doğrulanmış öğrenci" rozeti görünür. Şifreler bcrypt ile özetlenir; veritabanı CHECK kısıtı düz şifreyi kabul etmez.
+- **Güven:** kayıt herhangi bir e-postayla, adres kodla doğrulanır; ilan ve teklif için bu yeter. Okul adresini de doğrulayanın ilanında "Doğrulanmış öğrenci" rozeti görünür. Şifreler bcrypt ile özetlenir; veritabanı CHECK kısıtı düz şifreyi kabul etmez.
 - **İş kuralları veritabanında:** ilan/teklif/işlem durum makinesi trigger'larla korunur. Teklif kabulü `teklif_kabul_et()` fonksiyonunda `FOR UPDATE` kilidiyle yapılır: aynı ilanda iki teklif aynı anda kabul edilemez.
 - **Katmanlı mimari:** sayfa → server action / REST ucu → servis (yetki + kural) → depo (Drizzle) → PostgreSQL. Web formu ile API aynı servisi kullanır; ESLint katman kurallarını zorlar.
 - **Güvenlik:** parametreli sorgular, XSS'e karşı React kaçışı ve CSP, CSRF için Origin kontrolü, giriş/kayıt/teklif hız sınırı, oturum token'ının yalnızca SHA-256 özeti saklanır.
@@ -154,8 +154,9 @@ Bilgisayara bir şey kurmadan, GitHub üzerinden:
 
 ## E-posta (doğrulama kodu ve şifre sıfırlama)
 
-Kayıtta her gün kullanılan adres (Gmail olabilir) kodla doğrulanır. İlan ve teklif için okul e-postası **bir kez**
-kodla doğrulanır ("Doğrulanmış öğrenci"); okul adresiyle kayıt olunduysa tek kod ikisini birden doğrular.
+Kayıtta her gün kullanılan adres (Gmail olabilir) kodla doğrulanır; ilan ve teklif için bu yeter. Okul e-postası
+isteğe bağlı olarak **bir kez** kodla doğrulanır ve "Doğrulanmış öğrenci" rozeti verir; okul adresiyle kayıt olunduysa
+tek kod ikisini birden doğrular.
 
 1. resend.com'da hesap aç → **Domains → Add domain** → `marifetlabs.com`. Verdiği DNS kayıtlarını Vercel →
    **Domains → marifetlabs.com → DNS Records**'a ekle, Resend'de **Verify**.
