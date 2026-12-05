@@ -1,5 +1,5 @@
 // GET  /api/ilanlar/{id}/teklifler — ilan sahibi gelen teklifleri görür
-// POST /api/ilanlar/{id}/teklifler — { tutar, mesaj? }: teklif verir (doğrulanmış öğrenci, sahibi değil)
+// POST /api/ilanlar/{id}/teklifler — { tutar, mesaj? }: teklif verir (e-postası doğrulanmış, sahibi değil)
 import * as teklif from "@/server/servisler/teklif";
 import { govdeOku, kimlik, olusturuldu, uc, veri } from "@/server/api-yardimci";
 

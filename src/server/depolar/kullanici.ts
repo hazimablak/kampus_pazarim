@@ -322,11 +322,17 @@ export async function ogrenciEpostasiBaskasindaMi(id: number, ogrenciEposta: str
   return s.length > 0;
 }
 
-export async function ogrenciDogrulandiMi(id: number): Promise<boolean> {
+/** Giriş e-postası ya da okul adresi kodla doğrulanmış mı (ilan ve teklif kapısı) */
+export async function hesapDogrulandiMi(id: number): Promise<boolean> {
   const s = await vt()
     .select({ id: t.kullanici.id })
     .from(t.kullanici)
-    .where(and(eq(t.kullanici.id, id), isNotNull(t.kullanici.ogrenciDogrulamaTarihi)));
+    .where(
+      and(
+        eq(t.kullanici.id, id),
+        or(isNotNull(t.kullanici.epostaDogrulamaTarihi), isNotNull(t.kullanici.ogrenciDogrulamaTarihi)),
+      ),
+    );
   return s.length > 0;
 }
 

@@ -55,14 +55,14 @@ geçer; biri diğerinin kontrolünü atlayamaz.
 | Metot | Yol | Yetki | Başarı | Gövde / not |
 |---|---|---|---|---|
 | GET | `/api/ilanlar` | herkes | 200 | sorgu: `q, uni (sayı \| tum), kategori, min, max, sirala (yeni \| fiyat_artan \| fiyat_azalan), sayfa` |
-| POST | `/api/ilanlar` | doğrulanmış öğrenci | 201 | `baslik, aciklama, fiyat, kategoriId, urunDurumu, gorseller[]` |
+| POST | `/api/ilanlar` | e-postası doğrulanmış | 201 | `baslik, aciklama, fiyat, kategoriId, urunDurumu, gorseller[]` |
 | GET | `/api/ilanlar/{id}` | herkes | 200 | kaldırılmış/engellenmiş ilan sahibi ve yönetici dışında 404 |
 | PATCH | `/api/ilanlar/{id}` | sahibi | 200 | gönderilen alanlar değişir; yalnızca satıştayken |
 | DELETE | `/api/ilanlar/{id}` | sahibi | 204 | alım-satım geçmişi varsa 409 |
 | POST | `/api/ilanlar/{id}/kaldir` · `/yayinla` | sahibi | 200 | |
 | PUT · DELETE | `/api/ilanlar/{id}/favori` | giriş | 204 | idempotent |
 | GET | `/api/ilanlar/{id}/teklifler` | ilan sahibi | 200 | |
-| POST | `/api/ilanlar/{id}/teklifler` | doğrulanmış öğrenci, sahibi değil | 201 | `tutar, mesaj?` |
+| POST | `/api/ilanlar/{id}/teklifler` | e-postası doğrulanmış, sahibi değil | 201 | `tutar, mesaj?` |
 | POST | `/api/teklifler/{id}/kabul` | ilan sahibi | 201 | `bulusmaNoktasiId, bulusmaZamani` → oluşan alım-satım |
 | POST | `/api/teklifler/{id}/reddet` | ilan sahibi | 200 | |
 | POST | `/api/teklifler/{id}/geri-cek` | teklifi veren | 200 | |

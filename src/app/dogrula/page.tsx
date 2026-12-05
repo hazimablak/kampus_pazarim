@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BadgeCheck, CircleCheck, Mail, School } from "lucide-react";
 import { aktor, girisZorunlu } from "@/server/auth/istek";
 import { guvenliDonusYolu } from "@/server/dogrulama/auth";
-import { dogrulamaDurumu } from "@/server/servisler/dogrulama";
+import { dogrulamaDurumu, islemYapabilir } from "@/server/servisler/dogrulama";
 import {
   epostaDogrulaAksiyon,
   epostaKoduGonderAksiyon,
@@ -69,6 +69,7 @@ export default async function Dogrula({
   await girisZorunlu(`/dogrula${sp.sonra ? `?sonra=${encodeURIComponent(sonra)}` : ""}`);
   const d = await dogrulamaDurumu(await aktor());
   const okulKoduBekliyor = !!d.ogrenciKoduAdresi && !sp.adres;
+  const hazir = islemYapabilir(d);
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -77,14 +78,16 @@ export default async function Dogrula({
           {sp.yeni ? "Hoş geldin! Son bir adım" : "Hesabını doğrula"}
         </h1>
         <p className="mt-1 text-stone-600">
-          Bedesten&apos;de yalnızca gerçek öğrenciler alışveriş yapar. Bu yüzden ilan ve teklif vermeden önce bir kez
-          doğrulama istiyoruz.
+          İlan ve teklif vermeden önce e-posta adresini bir kez doğrula. Okul e-postanı da doğrularsan ilanlarında
+          “Doğrulanmış öğrenci” rozeti çıkar; alıcılar rozetli satıcıya daha çok güvenir.
         </p>
       </div>
 
-      {d.ogrenciDogrulandi && (
-        <Uyari tur="basari" baslik="Hazırsın! Doğrulanmış öğrencisin.">
-          Artık ilan ve teklif verebilirsin; profilinde “Doğrulanmış öğrenci” rozeti görünür.
+      {hazir && (
+        <Uyari tur="basari" baslik={d.ogrenciDogrulandi ? "Hazırsın! Doğrulanmış öğrencisin." : "Hazırsın!"}>
+          {d.ogrenciDogrulandi
+            ? "Artık ilan ve teklif verebilirsin; profilinde “Doğrulanmış öğrenci” rozeti görünür."
+            : "Artık ilan ve teklif verebilirsin. İstersen aşağıdan okul e-postanı da doğrula, rozet kazan."}
           <div className="mt-3">
             <LinkButon href={sonra} boyut="kucuk">
               Devam et
@@ -115,7 +118,7 @@ export default async function Dogrula({
         )}
       </Adim>
 
-      <Adim no={2} tamam={d.ogrenciDogrulandi} ikon={School} baslik="Öğrenci olduğunu doğrula">
+      <Adim no={2} tamam={d.ogrenciDogrulandi} ikon={School} baslik="Öğrenci rozeti al (isteğe bağlı)">
         {d.ogrenciDogrulandi ? (
           <p className="flex items-center gap-1.5">
             <BadgeCheck className="size-4 shrink-0 text-marka-700" aria-hidden />
@@ -179,7 +182,7 @@ export default async function Dogrula({
         )}
       </Adim>
 
-      {!d.ogrenciDogrulandi && (
+      {!hazir && (
         <p className="pt-2 text-center text-sm text-stone-600">
           Şimdi uğraşmak istemiyor musun?{" "}
           <Link href={sonra} className="font-medium text-marka-700 hover:underline">

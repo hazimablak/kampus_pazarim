@@ -19,6 +19,7 @@ import {
 import { aktifKullanici, aktor as aktorAl } from "@/server/auth/istek";
 import { goruntulenmeKaydet, ilanGoruntule, type IlanSayfasi } from "@/server/servisler/ilan";
 import { ilanSurecBilgisi } from "@/server/servisler/teklif";
+import { islemYapabilir } from "@/server/servisler/dogrulama";
 import { UygulamaHatasi } from "@/server/hatalar";
 import type { Aktor } from "@/server/auth/yetki";
 import {
@@ -168,7 +169,7 @@ export default async function IlanSayfasiBileseni({
             )}
 
             <div id="surec" className="mt-5 scroll-mt-24 border-t border-stone-100 pt-5">
-              <SurecKutusu sayfa={sayfa} surec={surec} girisli={!!a} ogrenci={!!k?.ogrenciDogrulandi} />
+              <SurecKutusu sayfa={sayfa} surec={surec} girisli={!!a} dogrulanmis={!!k && islemYapabilir(k)} />
             </div>
           </Kart>
 
@@ -262,13 +263,13 @@ function SurecKutusu({
   sayfa,
   surec,
   girisli,
-  ogrenci,
+  dogrulanmis,
 }: {
   sayfa: IlanSayfasi;
   surec: Surec;
   girisli: boolean;
-  /** Bakan kişi doğrulanmış öğrenci mi (teklif verebilmek için şart) */
-  ogrenci: boolean;
+  /** Bakan kişinin e-postası doğrulanmış mı (teklif verebilmek için şart) */
+  dogrulanmis: boolean;
 }) {
   const { ilan, sahibiMi, engel } = sayfa;
   const { islem } = surec;
@@ -327,14 +328,14 @@ function SurecKutusu({
     );
   }
 
-  if (!ogrenci) {
+  if (!dogrulanmis) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-stone-700">
-          Teklif vermeden önce okul e-postanla bir kez öğrenci olduğunu doğrulaman gerekiyor. Bir dakika sürer.
+          Teklif vermeden önce e-posta adresini bir kez doğrulaman gerekiyor. Bir dakika sürer.
         </p>
         <LinkButon href={`/dogrula?sonra=/ilan/${ilan.id}`} boyut="buyuk" className="w-full">
-          <BadgeCheck className="size-4" aria-hidden /> Öğrenciliğimi doğrula
+          <BadgeCheck className="size-4" aria-hidden /> E-postamı doğrula
         </LinkButon>
       </div>
     );

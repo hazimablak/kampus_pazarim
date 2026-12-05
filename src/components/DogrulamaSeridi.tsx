@@ -13,7 +13,7 @@ export function DogrulamaSeridi() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-sm">
         <p className="flex items-center gap-2 text-marka-900">
           <BadgeCheck className="size-4 shrink-0" aria-hidden />
-          İlan ve teklif verebilmek için öğrenci olduğunu bir kez doğrula.
+          İlan ve teklif verebilmek için e-posta adresini bir kez doğrula.
         </p>
         <Link
           href={`/dogrula?sonra=${encodeURIComponent(yol)}`}

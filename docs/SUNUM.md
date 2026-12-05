@@ -6,7 +6,7 @@
 
 | # | Hazırlık | Neden |
 |---|---|---|
-| 1 | Canlıda iki öğrenci hesabı aç ve ikisini de **öğrenci olarak doğrula**: Satıcı (kendi okul adresin) ve Alıcı (ikinci bir okul adresi ya da arkadaşının). | İlan ve teklif için doğrulanmış öğrenci gerekir; demoda kod beklenmesin |
+| 1 | Canlıda iki hesap aç ve e-postalarını doğrula: Satıcı (kendi okul adresinle, rozet görünsün) ve Alıcı (Gmail olabilir). | İlan ve teklif için e-posta doğrulaması gerekir; demoda kod beklenmesin. Rozetli ve rozetsiz satıcı farkı da görünür |
 | 2 | Satıcı hesabıyla 3-4 gerçek ilan aç (kitap, hesap makinesi…), birine alıcıdan bir teklif ver. | Ana sayfa boş görünmesin; ikinci teklif "otomatik reddedildi"yi gösterir |
 | 3 | Yönetim → Buluşma noktaları: Siirt'in gerçek yerleri. | Kabulde gerçek yer adı görünür |
 | 4 | Yerelde `npm run pg:baslat && npm run db:reset && npm run build && npm start`. | Yedek ortam hazır; `db:explain` ve pgAdmin sorguları da yerelde |

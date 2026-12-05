@@ -90,13 +90,32 @@ describe("kayıt sonrası e-posta doğrulama", () => {
   });
 });
 
-describe("öğrenci doğrulaması", () => {
-  it("doğrulanmamış kullanıcı ilan ve teklif veremez; okul adresini doğrulayınca verebilir", async () => {
+describe("ilan ve teklif kapısı", () => {
+  it("e-postası doğrulanmamış hesap ilan ve teklif veremez", async () => {
     const k = await dogrulanmamisKullanici(gmail());
     expect(await hataKodu(ilanOlustur(k.aktor, await ilanGirdisi()))).toBe(
-      "YETKI_YOK: İlan vermek için önce okul e-postanla öğrenci olduğunu doğrulamalısın.",
+      "YETKI_YOK: İlan vermek için önce e-posta adresini doğrulamalısın.",
     );
     expect(await hataKodu(teklifVer(k.aktor, 1, { tutar: "100" }))).toMatch(/^YETKI_YOK: Teklif vermek için/);
+  });
+
+  it("kişisel e-postası doğrulanan, öğrenci rozeti olmadan da ilan ve teklif verebilir", async () => {
+    const eposta = gmail();
+    const satici = await dogrulanmamisKullanici(eposta);
+    await d.epostaDogrula(satici.aktor, { kod: sonKod(eposta) });
+    expect(await d.dogrulamaDurumu(satici.aktor)).toMatchObject({ epostaDogrulandi: true, ogrenciDogrulandi: false });
+    const { id } = await ilanOlustur(satici.aktor, await ilanGirdisi());
+
+    const aliciEposta = gmail();
+    const alici = await dogrulanmamisKullanici(aliciEposta);
+    await d.epostaDogrula(alici.aktor, { kod: sonKod(aliciEposta) });
+    await expect(teklifVer(alici.aktor, id, { tutar: "100" })).resolves.toHaveProperty("id");
+  });
+});
+
+describe("öğrenci doğrulaması", () => {
+  it("okul adresini doğrulayan, giriş e-postası doğrulanmasa da ilan verebilir ve rozet alır", async () => {
+    const k = await dogrulanmamisKullanici(gmail());
 
     const okulAdresi = okul();
     await d.ogrenciKoduGonder(k.aktor, { ogrenciEposta: okulAdresi.toUpperCase() });

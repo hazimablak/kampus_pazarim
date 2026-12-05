@@ -16,7 +16,8 @@ import { SINIRLAR, sayVeKontrolEt } from "@/server/hiz-siniri";
 
 // E-posta ve öğrenci doğrulaması, şifre sıfırlama.
 //  - Giriş adresi (Gmail olabilir) kayıttan hemen sonra kodla doğrulanır.
-//  - Okul adresi bir kez kodla doğrulanır → "doğrulanmış öğrenci"; ilan ve teklif için şart.
+//  - Okul adresi isteğe bağlı, bir kez kodla doğrulanır → "doğrulanmış öğrenci" rozeti (ilan ve teklif için giriş
+//    adresinin doğrulanması yeter; bkz. hesapDogrulanmisGerekli).
 //    Kayıtta okul adresi yazıldıysa tek kod ikisini birden doğrular.
 //  - Kodlar 6 haneli, 15 dakika geçerli, en fazla 5 deneme; yalnızca en son gönderilen kod çalışır.
 
@@ -132,13 +133,21 @@ export async function dogrulamaDurumu(aktor: Aktor) {
   };
 }
 
-/** İlan ve teklif öncesi kapı: yalnızca doğrulanmış öğrenciler */
-export async function ogrenciGerekli(aktor: Aktor, islem: string): Promise<void> {
+/**
+ * İlan ve teklif kapısı: e-postası (giriş adresi ya da okul adresi) kodla doğrulanmış hesap.
+ * Açılış döneminde okul e-postası şart değil (çoğu öğrenci kullanmıyor); öğrenci doğrulaması isteğe bağlı ve
+ * ilanda "Doğrulanmış öğrenci" rozeti olarak görünür. Karar: PROJE_PLANI "Faz 3c"; kullanıcı çoğalınca yeniden bakılır.
+ */
+export async function hesapDogrulanmisGerekli(aktor: Aktor, islem: string): Promise<void> {
   const a = aktorGerekli(aktor);
-  if (!(await kullanici.ogrenciDogrulandiMi(a.id))) {
-    throw new UygulamaHatasi("YETKI_YOK", `${islem} için önce okul e-postanla öğrenci olduğunu doğrulamalısın.`);
+  if (!(await kullanici.hesapDogrulandiMi(a.id))) {
+    throw new UygulamaHatasi("YETKI_YOK", `${islem} için önce e-posta adresini doğrulamalısın.`);
   }
 }
+
+/** Arayüzde aynı kapı (oturumdaki bayraklardan) */
+export const islemYapabilir = (k: { epostaDogrulandi: boolean; ogrenciDogrulandi: boolean }): boolean =>
+  k.epostaDogrulandi || k.ogrenciDogrulandi;
 
 // ---------------------------------------------------------------- Giriş adresi
 

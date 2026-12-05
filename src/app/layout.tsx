@@ -6,6 +6,7 @@ import { Bell, ChartNoAxesColumnIncreasing, Plus } from "lucide-react";
 import "./globals.css";
 import { aktifKullanici } from "@/server/auth/istek";
 import { okunmamisSayisi } from "@/server/servisler/bildirim";
+import { islemYapabilir } from "@/server/servisler/dogrulama";
 import { cikisAksiyon } from "@/app/actions/auth";
 import { AramaKutusu } from "@/components/AramaKutusu";
 import { DogrulamaSeridi } from "@/components/DogrulamaSeridi";
@@ -17,7 +18,7 @@ import { butonSinifi } from "@/components/ui";
 export const metadata: Metadata = {
   title: { default: "Bedesten — kampüsün ikinci el çarşısı", template: "%s · Bedesten" },
   description:
-    "Kampüsün ikinci el çarşısı: doğrulanmış öğrencilerden al, sat, pazarlık yap. Kargo yok, komisyon yok; kampüste güvenli bir noktada buluş.",
+    "Kampüsün ikinci el çarşısı: öğrencilerden al, sat, pazarlık yap. Kargo yok, komisyon yok; kampüste güvenli bir noktada buluş.",
   applicationName: "Bedesten",
   // Paylaşım önizlemesi (WhatsApp, Instagram) için mutlak adres; Vercel üretim adresini kendisi verir
   metadataBase: new URL(
@@ -118,7 +119,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         {/* Hatırlatma öğrenciler için; yönetici paneli kullanan hesap ilan/teklif vermek zorunda değil */}
-        {k && !k.ogrenciDogrulandi && k.rol !== "admin" && <DogrulamaSeridi />}
+        {k && !islemYapabilir(k) && k.rol !== "admin" && <DogrulamaSeridi />}
 
         <main id="icerik" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
           {children}
