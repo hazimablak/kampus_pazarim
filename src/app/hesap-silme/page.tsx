@@ -37,7 +37,7 @@ export default async function HesapSilme({ searchParams }: { searchParams: Promi
       )}
       <h2>Neler silinir?</h2>
       <ul>
-        <li>Adın, e-posta adresin ve şifren (geri getirilemez biçimde).</li>
+        <li>Adın, giriş ve okul e-posta adreslerin ve şifren (geri getirilemez biçimde).</li>
         <li>Tüm oturumların, favorilerin, bildirimlerin ve engelleme listen.</li>
         <li>Alım-satım geçmişi olmayan ilanların ve fotoğrafları.</li>
         <li>Bekleyen tekliflerin geri çekilir; ilanlarına gelen bekleyen teklifler reddedilir.</li>
@@ -58,7 +58,7 @@ export default async function HesapSilme({ searchParams }: { searchParams: Promi
       </p>
       <h2>Giriş yapamıyorsan</h2>
       <p>
-        Hesabına erişemiyorsan ve silinmesini istiyorsan üniversite e-posta adresinden bize yaz: <Iletisim />.
+        Hesabına erişemiyorsan ve silinmesini istiyorsan hesaba kayıtlı e-posta adresinden bize yaz: <Iletisim />.
       </p>
     </MetinSayfasi>
   );

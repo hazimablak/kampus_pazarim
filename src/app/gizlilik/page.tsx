@@ -5,7 +5,7 @@ export const metadata = { title: "Gizlilik politikası" };
 
 export default function Gizlilik() {
   return (
-    <MetinSayfasi baslik="Gizlilik politikası" guncelleme="2 Aralık 2026">
+    <MetinSayfasi baslik="Gizlilik politikası" guncelleme="11 Aralık 2026">
       <p>
         Bu sayfa, Bedesten&apos;in (Marifet Labs) hangi verileri neden topladığını, nerede sakladığını ve nasıl
         silebileceğini anlatır. Verilerini satmayız, reklam için kullanmayız ve reklam ağlarıyla paylaşmayız.
@@ -13,12 +13,18 @@ export default function Gizlilik() {
       <h2>Topladığımız veriler</h2>
       <ul>
         <li>
-          <strong>Hesap:</strong> ad soyad, üniversite, üniversite e-posta adresi. Şifren yalnızca geri döndürülemez
-          biçimde (bcrypt) saklanır; biz de göremeyiz.
+          <strong>Hesap:</strong> ad soyad, üniversite ve giriş e-posta adresin (Gmail gibi kişisel bir adres olabilir).
+          Öğrenci rozeti almak istersen okul e-posta adresin de saklanır; yalnızca öğrenciliğini doğrulamak ve istersen
+          onunla giriş yapabilmen içindir. Şifren yalnızca geri döndürülemez biçimde (bcrypt) saklanır; biz de
+          göremeyiz.
         </li>
         <li>
           <strong>İçerik:</strong> ilanların, ilan fotoğrafların, tekliflerin ve teklif notların, değerlendirmelerin,
           şikâyetlerin. Fotoğraflar yüklenmeden önce telefonunda küçültülür; bu sırada konum (GPS) bilgisi silinir.
+        </li>
+        <li>
+          <strong>Doğrulama kodları:</strong> e-posta doğrulaması ve şifre sıfırlama için gönderdiğimiz kodların
+          yalnızca geri döndürülemez özeti saklanır; kod 15 dakika sonra geçersiz olur.
         </li>
         <li>
           <strong>Oturum ve güvenlik:</strong> giriş yaptığın cihazların tarayıcı bilgisi (“Açık oturumlar” listesi
@@ -34,7 +40,8 @@ export default function Gizlilik() {
       <ul>
         <li>
           Diğer kullanıcılar adını “Ayşe Y.” biçiminde, üniversiteni, üyelik tarihini, puanını ve yorumlarını görür.{" "}
-          <strong>E-posta adresin hiçbir kullanıcıya gösterilmez.</strong>
+          <strong>E-posta adreslerin (giriş ve okul adresi) hiçbir kullanıcıya gösterilmez.</strong> Okul adresini
+          doğruladıysan başkaları yalnızca “Doğrulanmış öğrenci” rozetini görür.
         </li>
         <li>
           Bir teklifin kabul edildiğinde, buluşma için yalnızca o alım-satımın karşı tarafı adını görür ve buluşma
@@ -50,7 +57,8 @@ export default function Gizlilik() {
       <h2>Nerede saklanıyor?</h2>
       <p>
         Uygulama Vercel üzerinde, veritabanı Neon (PostgreSQL) üzerinde, fotoğraflar Vercel Blob üzerinde, Avrupa
-        Birliği&apos;nde (Frankfurt) çalışır. Tüm bağlantılar HTTPS ile şifrelidir.
+        Birliği&apos;nde (Frankfurt) çalışır. Doğrulama ve şifre sıfırlama e-postaları Resend aracılığıyla gönderilir.
+        Tüm bağlantılar HTTPS ile şifrelidir.
       </p>
       <h2>Ne kadar süre saklanıyor?</h2>
       <ul>
@@ -61,8 +69,9 @@ export default function Gizlilik() {
       <h2>Haklarını kullanmak ve hesabı silmek</h2>
       <p>
         Hesabını istediğin zaman <strong>Hesabım → Ayarlar → Hesabı sil</strong> yoluyla kendin silebilirsin. Silince
-        adın, e-postan ve şifren kalıcı olarak silinir; geçmişi olmayan ilanların ve fotoğrafları silinir. Tamamlanmış
-        alım-satımlar ve yorumlar, karşı tarafın geçmişi olduğu için “Silinmiş Kullanıcı” adıyla kalır. Ayrıntılar:{" "}
+        adın, e-posta adreslerin ve şifren kalıcı olarak silinir; geçmişi olmayan ilanların ve fotoğrafları silinir.
+        Tamamlanmış alım-satımlar ve yorumlar, karşı tarafın geçmişi olduğu için “Silinmiş Kullanıcı” adıyla kalır.
+        Ayrıntılar:{" "}
         <Link href="/hesap-silme" className="font-medium text-marka-700 underline">
           Hesap silme
         </Link>

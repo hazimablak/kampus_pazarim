@@ -22,10 +22,10 @@
 | 1:00 | Mimari | README'deki katman listesi, ER diyagramı (17 tablo) | "İş kuralları iki yerde: servis katmanı ve veritabanı. Biri atlansa diğeri yakalar." |
 | 3:00 | Satıcı | Telefondan canlı adres → giriş → **İlan ver**, fotoğraf yükle | "Fotoğraf tarayıcıda küçültülür, konum bilgisi silinir; sunucu dosya türünü ilk baytlardan doğrular." |
 | 5:00 | Alıcı | Gizli pencere: ara, kampüs ve fiyat filtresi → favori → **teklif ver** → satıcıda bildirim zili | "Teklif saatte 20 ile sınırlı; aynı ilana ikinci bekleyen teklif veritabanında unique index'le engelli." |
-| 6:30 | Kabul | Satıcı kabul eder, buluşma noktası ve saat seçer → diğer teklif otomatik **reddedildi** → **Teslim edildi** → değerlendirme → profilde puan | "Kabul tek bir PostgreSQL fonksiyonunda, ilan satırı kilitlenerek yapılıyor. İki sekmeden aynı anda kabul denemesi testte var." |
+| 6:30 | Kabul | Satıcı kabul eder, buluşma noktası ve saat seçer → diğer teklif otomatik **reddedildi** → **Teslim edildi** → değerlendirme → profilde puan | "Kabul tek bir PostgreSQL fonksiyonunda, ilan satırı kilitlenerek yapılıyor. Kabulde diğer teklifler kapanır, ilan rezerve olur; teslimde satıldı. Buluşma olmazsa iptal edilir, ilan satışa döner." |
 | 8:00 | Güvenlik | Başlığı `<script>alert(1)</script>` olan ilan (düz metin görünür) · aramaya `' OR 1=1 --` (0 sonuç) · öğrenci `/admin` (404) · 6 yanlış şifre (429) · Ayarlar → **Tüm cihazlardan çık** | "Hiçbir sorguda kullanıcı girdisi SQL metnine eklenmiyor; ESLint bunu kural olarak zorluyor." |
 | 9:30 | Yönetim | İlanı şikâyet et → Yönetim → Şikâyetler → **İlanı engelle** → ilan herkese 404. **Trendler** sayfası | "Trendler ekstra madde: görüntülenme 30 dakikada bir kez sayılıyor, GROUP BY ile kampüs bazında." |
-| 10:30 | API ve test | Postman koşusu (54 istek, 103 kontrol yeşil) · terminalde `npm test` (154 test) · GitHub Actions yeşil | "Web formu ve API aynı servis fonksiyonunu çağırıyor; yetki tek yerde." |
+| 10:30 | API ve test | Postman koşusu (54 istek, 103 kontrol yeşil) · terminalde `npm test` (157 test) · GitHub Actions yeşil | "Web formu ve API aynı servis fonksiyonunu çağırıyor; yetki tek yerde." |
 | 12:00 | Mühendislik | GitHub → Compare `asama-3-ham-sql...asama-5-api-orm` · `docs/orm-gecisi.md` önce/sonra · `npm run db:explain` (index ile 0,3 ms, index kapalı 8 ms) | "Önce ham SQL yazdık, sonra yalnızca depo katmanını Drizzle'a taşıdık; 139 test hiç değişmeden geçti." |
 | 13:00 | Yol haritası | Google Play (TWA), ilk kampüs Siirt, Marifet Labs | "Dönem sonunda gerçek kullanıcıyla açılıyor." |
 | 13:30 | Soru-cevap | Aşağıdaki hazırlık | |
@@ -34,6 +34,8 @@
 
 | Muhtemel soru | Kısa cevap | Gösterilecek yer |
 |---|---|---|
+| Belgede "kabul edilince satıldı" yazıyor, sizde neden önce rezerve? | Kabulde diğer teklifler yine hemen kapanıyor. Ama alıcı buluşmaya gelmezse ilan kaybolmasın diye satıldı, teslimle oluyor; iptalde ilan satışa döner. Aşama 1-2 raporunda (durum makinesi) yazılı. | `db/migrations/0001_sema.sql` durum geçişleri, Aşama 1-2 raporu |
+| Kişisel e-postayla kayıt olan öğrenci değilse? | Açılış kararı: ilan/teklif için e-posta doğrulaması yeter, okul adresi isteğe bağlı rozet verir. Alıcı rozeti görür. Kural tek fonksiyonda, kullanıcı çoğalınca sıkılaştırılabilir. | `PROJE_PLANI.md` Faz 3c, `hesapDogrulanmisGerekli` |
 | Neden 3NF? Üniversite ilanda neden yok? | İlanın üniversitesi satıcının üniversitesidir; ayrıca yazılırsa ikisi çelişebilir. JOIN ile türetiliyor. | `docs/er-diyagrami.png`, `PROJE_PLANI.md` §4 |
 | Fiyat neden `NUMERIC`, cevapta neden metin? | Kayan nokta para için yanlış yuvarlar (0,1 + 0,2). JSON'a metin olarak gidiyor ki hassasiyet kaybolmasın. | `docs/api/README.md` |
 | Transaction nerede? | İlan + görseller; kabul (teklif, ilan, işlem, bildirim); hesap silme. | `docs/performans.md` §1 |

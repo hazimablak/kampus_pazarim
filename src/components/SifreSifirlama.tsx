@@ -19,7 +19,11 @@ export function SifreSifirlama() {
     };
     return (
       <AksiyonFormu action={kodIste} className="space-y-4">
-        <Alan ad="eposta" etiket="Kayıtlı e-posta adresin" ipucu="Doğruladıysan okul adresini de yazabilirsin.">
+        <Alan
+          ad="eposta"
+          etiket="Kayıtlı e-posta adresin"
+          ipucu="Giriş e-postan; okul adresini doğruladıysan onu da yazabilirsin."
+        >
           <input id="eposta" name="eposta" type="email" autoComplete="email" required className={girdiSinifi} />
         </Alan>
         <GonderButonu className="w-full">Kod gönder</GonderButonu>

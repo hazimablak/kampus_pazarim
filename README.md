@@ -55,7 +55,7 @@ Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 ("Kampüs Pazarım" ad
 | API | `tests/api` | REST uçları gerçek `Request` ile: 200/201/204 ve 400/401/403/404/409 |
 | Postman | `docs/api` → `npm run api:postman` | Uçtan uca senaryo, 103 kontrol |
 
-`npm test` toplam 154 testi çalıştırır. CI (GitHub Actions) her PR'da format, lint, tip, veritabanı kuralları, testler ve build adımlarını PostgreSQL 18 ile koşturur.
+`npm test` toplam 157 testi çalıştırır. CI (GitHub Actions) her PR'da format, lint, tip, veritabanı kuralları, testler ve build adımlarını PostgreSQL 18 ile koşturur.
 
 ## Kurulum (Windows)
 
