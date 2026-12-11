@@ -13,7 +13,8 @@ export default function GuvenliAlisveris() {
       <h2>Adım adım</h2>
       <ul>
         <li>
-          <strong>Kayıt:</strong> yalnızca üniversitenin e-posta alan adıyla (ör. @ogr.siirt.edu.tr) kayıt olunabilir.
+          <strong>Kayıt:</strong> her gün kullandığın e-postayla kayıt olur, gelen kodu girersin. Okul e-postanı da (ör.
+          @ogr.siirt.edu.tr) doğrularsan ilanlarında “Doğrulanmış öğrenci” rozeti görünür.
         </li>
         <li>
           <strong>Teklif:</strong> beğendiğin ilana fiyat teklifi verirsin. Aynı ilana aynı anda tek teklifin olabilir.
@@ -37,7 +38,7 @@ export default function GuvenliAlisveris() {
           Ürünü görmeden ve denemeden ödeme yapma. Kapora, IBAN&apos;a ön ödeme ya da kargo isteyenlere dikkat et.
         </li>
         <li>Telefon numaranı, adresini ve kimlik bilgilerini paylaşmak zorunda değilsin.</li>
-        <li>Satıcının puanına, yorumlarına ve üyelik süresine bak.</li>
+        <li>Satıcının puanına, yorumlarına, üyelik süresine ve “Doğrulanmış öğrenci” rozeti olup olmadığına bak.</li>
         <li>
           Rahatsız olduğun bir kişiyi profilinden <strong>engelleyebilir</strong>, ilanı ya da kullanıcıyı{" "}
           <strong>şikâyet</strong> edebilirsin. Şikâyetleri yöneticiler inceler.

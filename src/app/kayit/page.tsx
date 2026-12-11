@@ -16,8 +16,8 @@ export default async function KayitSayfasi() {
     <div className="mx-auto max-w-sm rounded-2xl border border-stone-200 bg-white p-6">
       <h1 className="text-xl font-bold">Kayıt ol</h1>
       <p className="mt-1 text-sm text-stone-600">
-        Her gün kullandığın e-postayla kayıt ol. İlan ya da teklif vermeden önce okul e-postanla bir kez öğrenci
-        olduğunu doğrularız.
+        Her gün kullandığın e-postayla kayıt ol; adresine gelen kodu girince ilan ve teklif verebilirsin. Okul e-postası
+        şart değil, istersen sonra doğrulayıp öğrenci rozeti alırsın.
       </p>
       <AksiyonFormu action={kayitAksiyon} className="mt-5 space-y-4">
         <Alan ad="adSoyad" etiket="Ad soyad">
@@ -46,7 +46,7 @@ export default async function KayitSayfasi() {
         <Alan
           ad="eposta"
           etiket="E-posta"
-          ipucu="Gmail gibi kişisel adresin olabilir. Okul adresini yazarsan doğrulama tek adımda biter."
+          ipucu="Gmail gibi kişisel adresin olabilir. Okul adresini yazarsan öğrenci rozetini de aynı kodla alırsın."
         >
           <input
             id="eposta"

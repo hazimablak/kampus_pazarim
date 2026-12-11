@@ -36,7 +36,7 @@ export type AktifKullanici = {
   eposta: string;
   universiteAdi: string;
   epostaDogrulandi: boolean;
-  /** Okul e-postası kodla doğrulandı: ilan ve teklif verebilir */
+  /** Okul e-postası kodla doğrulandı: "Doğrulanmış öğrenci" rozeti (ilan/teklif için şart değil) */
   ogrenciDogrulandi: boolean;
 };
 

@@ -4,7 +4,7 @@ export const metadata = { title: "Kullanım koşulları" };
 
 export default function KullanimKosullari() {
   return (
-    <MetinSayfasi baslik="Kullanım koşulları" guncelleme="2 Aralık 2026">
+    <MetinSayfasi baslik="Kullanım koşulları" guncelleme="11 Aralık 2026">
       <p>
         Bedesten&apos;i kullanarak aşağıdaki kuralları kabul etmiş olursun. Bu kurallar herkesin güvenle alışveriş
         yapabilmesi için var.
@@ -17,7 +17,15 @@ export default function KullanimKosullari() {
       </ul>
       <h2>Hesap</h2>
       <ul>
-        <li>Yalnızca kendi üniversite e-posta adresinle, gerçek adınla kayıt olabilirsin.</li>
+        <li>
+          Gerçek adınla ve sana ait bir e-posta adresiyle kayıt olursun; ilan ve teklif için bu adresi kodla
+          doğrularsın.
+        </li>
+        <li>
+          Okul e-postanı doğrularsan profilinde “Doğrulanmış öğrenci” rozeti görünür. Rozeti yalnızca kendi okul
+          adresinle alabilirsin; bir okul adresi tek hesapta kullanılır.
+        </li>
+        <li>Seçtiğin üniversite gerçekten okuduğun üniversite olmalıdır; ilanın o kampüste yayınlanır.</li>
         <li>Hesabını başkasına kullandırma; şifreni kimseyle paylaşma.</li>
       </ul>
       <h2>Yasak içerik ve davranış</h2>
