@@ -154,35 +154,50 @@ export type AdminOzeti = {
   acik_sikayet: number;
   son7_yeni_kullanici: number;
   son7_yeni_ilan: number;
-  /** Etiketli örnek içerik (0005): yukarıdaki sayılara katılmaz, ayrı gösterilir */
+  /** Etiketli örnek içerik (0005-0006): yukarıdaki gerçek sayılara katılmaz, ayrı gösterilir */
   ornek_kullanici: number;
   ornek_ilan: number;
+  ornek_satistaki_ilan: number;
+  ornek_rezerve_ilan: number;
+  ornek_bekleyen_teklif: number;
+  ornek_satis: number;
+  ornek_hacim: string;
 };
 
 const yediGunOnce = sql`now() - interval '7 days'`;
-/** Satıcısı örnek hesap olmayan ilan (gerçek kullanıcı sayılarına örnek içerik karışmasın) */
-const gercekIlan = sql`${t.ilan.saticiId} NOT IN (SELECT id FROM kullanici WHERE ornek_mi)`;
-const ornekIlan = sql`${t.ilan.saticiId} IN (SELECT id FROM kullanici WHERE ornek_mi)`;
+const ornekHesaplar = sql`(SELECT id FROM kullanici WHERE ornek_mi)`;
+/** Satıcısı örnek hesap olan / olmayan ilan */
+const gercekIlan = sql`${t.ilan.saticiId} NOT IN ${ornekHesaplar}`;
+const ornekIlan = sql`${t.ilan.saticiId} IN ${ornekHesaplar}`;
+const ornekIlanlar = sql`(SELECT id FROM ilan WHERE satici_id IN ${ornekHesaplar})`;
 
-/** Yönetim paneli özeti: aggregate fonksiyonları (COUNT, SUM, AVG) gerçek amaçla — tek sorgu */
+/** Yönetim paneli özeti: aggregate fonksiyonları (COUNT, SUM, AVG) gerçek amaçla — tek sorgu.
+ *  Gerçek ve örnek içerik ayrı sayılır (örnek satış hacmi gerçek hacme karışmaz). */
 export async function adminOzeti(): Promise<AdminOzeti> {
   const v = t.vIslemDetay;
   const k = t.kullanici;
+  const tk = t.teklif;
+  const ornekSatis = sql`${v.saticiId} IN ${ornekHesaplar}`;
   const [s] = await vt()
     .select({
       aktif_kullanici: vt().$count(k, and(eq(k.aktifMi, true), not(k.ornekMi))),
       askidaki_kullanici: vt().$count(k, and(not(k.aktifMi), isNull(k.silinmeTarihi))),
       satistaki_ilan: vt().$count(t.ilan, and(eq(t.ilan.durum, "aktif"), gercekIlan)),
-      rezerve_ilan: vt().$count(t.ilan, eq(t.ilan.durum, "rezerve")),
-      bekleyen_teklif: vt().$count(t.teklif, eq(t.teklif.durum, "beklemede")),
-      tamamlanan_satis: count(),
-      toplam_hacim: sql<string>`COALESCE(sum(${v.satisFiyati}), 0)`,
-      ortalama_satis: sql<string | null>`round(avg(${v.satisFiyati}), 2)`,
+      rezerve_ilan: vt().$count(t.ilan, and(eq(t.ilan.durum, "rezerve"), gercekIlan)),
+      bekleyen_teklif: vt().$count(tk, and(eq(tk.durum, "beklemede"), sql`${tk.ilanId} NOT IN ${ornekIlanlar}`)),
+      tamamlanan_satis: sql<number>`count(*) FILTER (WHERE NOT ${ornekSatis})`.mapWith(Number),
+      toplam_hacim: sql<string>`COALESCE(sum(${v.satisFiyati}) FILTER (WHERE NOT ${ornekSatis}), 0)`,
+      ortalama_satis: sql<string | null>`round(avg(${v.satisFiyati}) FILTER (WHERE NOT ${ornekSatis}), 2)`,
       acik_sikayet: vt().$count(t.sikayet, eq(t.sikayet.durum, "acik")),
       son7_yeni_kullanici: vt().$count(k, and(gt(k.olusturmaTarihi, yediGunOnce), not(k.ornekMi))),
       son7_yeni_ilan: vt().$count(t.ilan, and(gt(t.ilan.olusturmaTarihi, yediGunOnce), gercekIlan)),
       ornek_kullanici: vt().$count(k, eq(k.ornekMi, true)),
       ornek_ilan: vt().$count(t.ilan, ornekIlan),
+      ornek_satistaki_ilan: vt().$count(t.ilan, and(eq(t.ilan.durum, "aktif"), ornekIlan)),
+      ornek_rezerve_ilan: vt().$count(t.ilan, and(eq(t.ilan.durum, "rezerve"), ornekIlan)),
+      ornek_bekleyen_teklif: vt().$count(tk, and(eq(tk.durum, "beklemede"), sql`${tk.ilanId} IN ${ornekIlanlar}`)),
+      ornek_satis: sql<number>`count(*) FILTER (WHERE ${ornekSatis})`.mapWith(Number),
+      ornek_hacim: sql<string>`COALESCE(sum(${v.satisFiyati}) FILTER (WHERE ${ornekSatis}), 0)`,
     })
     .from(v)
     .where(eq(v.islemDurum, "tamamlandi"));
@@ -211,7 +226,7 @@ export function universiteIstatistikleri(): Promise<UniversiteIstatistigi[]> {
     })
     .from(v)
     .innerJoin(k, eq(k.id, v.saticiId))
-    .where(eq(v.islemDurum, "tamamlandi"))
+    .where(and(eq(v.islemDurum, "tamamlandi"), not(k.ornekMi)))
     .groupBy(k.universiteId)
     .as("satis");
   // Örnek hesaplar ve ilanları sayılmaz

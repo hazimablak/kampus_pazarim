@@ -79,16 +79,20 @@ async function migrate(db) {
 async function seed(db, tur) {
   if (!["referans", "demo", "ornek"].includes(tur))
     throw new Error('Seed türü "referans", "demo" veya "ornek" olmalı.');
-  const sql = await readFile(path.join(kok, "db/seed", `${tur}.sql`), "utf8");
-  await db.query("BEGIN");
-  try {
-    await db.query(sql);
-    await db.query("COMMIT");
-  } catch (e) {
-    await db.query("ROLLBACK");
-    throw new Error(`seed/${tur}.sql: ${e.message}`);
+  // "ornek": önce hesaplar ve ilanlar, sonra aralarındaki teklif/satış hareketleri (ikisi de tekrar çalıştırılabilir)
+  const dosyalar = tur === "ornek" ? ["ornek", "ornek_hareket"] : [tur];
+  for (const ad of dosyalar) {
+    const sql = await readFile(path.join(kok, "db/seed", `${ad}.sql`), "utf8");
+    await db.query("BEGIN");
+    try {
+      await db.query(sql);
+      await db.query("COMMIT");
+    } catch (e) {
+      await db.query("ROLLBACK");
+      throw new Error(`seed/${ad}.sql: ${e.message}`);
+    }
+    console.log(`  ✓ seed/${ad}.sql`);
   }
-  console.log(`  ✓ seed/${tur}.sql`);
 }
 
 async function sifirla(db) {
