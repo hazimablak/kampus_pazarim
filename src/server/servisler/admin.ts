@@ -146,6 +146,17 @@ export async function universiteSil(aktor: Aktor, id: number): Promise<void> {
   });
 }
 
+// ---------------------------------------------------------------- Örnek içerik (açılış dönemi)
+
+/** Etiketli örnek ilanları ve hesapları kaldırır; gerçek kullanıcı ilan vermeye başlayınca bir kez kullanılır */
+export async function ornekIcerigiKaldir(aktor: Aktor): Promise<{ ilan: number; kullanici: number }> {
+  adminGerekli(aktor);
+  return guvenli(async () => {
+    const r = await katalog.ornekIcerigiKaldir();
+    return { ilan: r.silinen_ilan, kullanici: r.silinen_kullanici };
+  });
+}
+
 // ---------------------------------------------------------------- Katalog: kategori
 
 export async function kategoriler(aktor: Aktor) {

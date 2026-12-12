@@ -2,6 +2,7 @@
 # Bilgisayara bir şey kurmadan migration ve referans verisi uygulanır.
 # Gerekli secret: Settings → Secrets and variables → Actions → DATABASE_URL_DIRECT (Neon "pooling kapalı" adresi)
 # Demo verisi canlıya ASLA yüklenmez; reset komutu da localhost dışında zaten çalışmaz.
+# Örnek içerik (seed/ornek.sql) farklıdır: her yerde "Örnek" etiketli, teklif alamaz ve panelden tek tıkla silinir.
 name: Veritabanını güncelle
 
 on:
@@ -11,6 +12,10 @@ on:
         description: "Referans verisini de yükle (üniversiteler, kategoriler, buluşma noktaları; tekrar çalıştırılabilir)"
         type: boolean
         default: true
+      ornek:
+        description: 'Etiketli örnek hesap ve ilanları yükle ("Örnek" yazar, teklif alamaz; Yönetim panelinden kaldırılır)'
+        type: boolean
+        default: false
 
 concurrency:
   group: canli-veritabani # aynı anda iki migration çalışmasın
@@ -47,3 +52,7 @@ jobs:
       - name: Referans verisini yükle
         if: ${{ inputs.referans }}
         run: npm run db:seed:referans
+
+      - name: Örnek içeriği yükle
+        if: ${{ inputs.ornek }}
+        run: npm run db:seed:ornek

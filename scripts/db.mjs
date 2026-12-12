@@ -3,6 +3,7 @@
 //   node scripts/db.mjs migrate            → db/migrations/*.sql içindeki uygulanmamış dosyaları sırayla uygular
 //   node scripts/db.mjs seed referans      → üniversite, kategori, buluşma noktası (canlıda da çalışır)
 //   node scripts/db.mjs seed demo          → demo kullanıcılar, ilanlar, teklifler (yalnızca yerel/demo)
+//   node scripts/db.mjs seed ornek         → etiketli örnek hesaplar ve ilanlar (canlıda da; teklif alamaz, kaldırılabilir)
 //   node scripts/db.mjs reset              → şemayı siler, migrate + referans + demo (YALNIZCA yerel)
 //   node scripts/db.mjs test               → test veritabanını sıfırlar ve db/testler/*.sql kural testlerini koşar
 //   node scripts/db.mjs yonetici <eposta>  → kayıtlı bir kullanıcıyı yönetici yapar (canlıda ilk admin için)
@@ -76,7 +77,8 @@ async function migrate(db) {
 }
 
 async function seed(db, tur) {
-  if (!["referans", "demo"].includes(tur)) throw new Error('Seed türü "referans" veya "demo" olmalı.');
+  if (!["referans", "demo", "ornek"].includes(tur))
+    throw new Error('Seed türü "referans", "demo" veya "ornek" olmalı.');
   const sql = await readFile(path.join(kok, "db/seed", `${tur}.sql`), "utf8");
   await db.query("BEGIN");
   try {

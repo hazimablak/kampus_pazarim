@@ -14,6 +14,8 @@ export type KartVerisi = {
   olusturma_tarihi: Date;
   kapak_url: string | null;
   universite_adi: string;
+  /** Etiketli örnek ilan (açılış dönemi): kartta "Örnek ilan" yazar */
+  ornek?: boolean;
 };
 
 const DURUM_RENGI: Record<IlanDurumu, RozetRengi> = {
@@ -54,12 +56,17 @@ export function IlanKarti({
             <ImageOff className="size-8" aria-hidden />
           </div>
         )}
+        {ilan.ornek && (
+          <span className="absolute top-2 left-2 rounded-full bg-murekkep/90 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+            Örnek ilan
+          </span>
+        )}
         {ilan.durum !== "aktif" && (
           <Rozet renk={DURUM_RENGI[ilan.durum]} className="absolute top-2 left-2 shadow-sm">
             {ILAN_DURUMLARI[ilan.durum]}
           </Rozet>
         )}
-        {favori !== undefined && (
+        {favori !== undefined && !ilan.ornek && (
           <div className="absolute top-2 right-2 z-10">
             <FavoriButonu ilanId={ilan.id} favoride={favori} girisli={girisli} />
           </div>

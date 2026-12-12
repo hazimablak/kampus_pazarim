@@ -72,6 +72,7 @@ export type Profil = {
   universite_adi: string;
   eposta_alan_adi: string;
   ogrenci_dogrulandi: boolean;
+  ornek: boolean;
   ortalama_puan: string | null;
   degerlendirme_sayisi: number;
   tamamlanan_satis: number;
@@ -92,6 +93,7 @@ export async function profil(id: number): Promise<Profil | null> {
       universite_adi: t.universite.ad,
       eposta_alan_adi: t.universite.epostaAlanAdi,
       ogrenci_dogrulandi: sql<boolean>`${t.kullanici.ogrenciDogrulamaTarihi} IS NOT NULL`,
+      ornek: t.kullanici.ornekMi,
       ortalama_puan: t.vKullaniciPuan.ortalamaPuan,
       degerlendirme_sayisi: t.vKullaniciPuan.degerlendirmeSayisi,
       tamamlanan_satis: vt().$count(v, and(eq(v.saticiId, t.kullanici.id), eq(v.islemDurum, "tamamlandi"))),

@@ -154,9 +154,15 @@ export type AdminOzeti = {
   acik_sikayet: number;
   son7_yeni_kullanici: number;
   son7_yeni_ilan: number;
+  /** Etiketli örnek içerik (0005): yukarıdaki sayılara katılmaz, ayrı gösterilir */
+  ornek_kullanici: number;
+  ornek_ilan: number;
 };
 
 const yediGunOnce = sql`now() - interval '7 days'`;
+/** Satıcısı örnek hesap olmayan ilan (gerçek kullanıcı sayılarına örnek içerik karışmasın) */
+const gercekIlan = sql`${t.ilan.saticiId} NOT IN (SELECT id FROM kullanici WHERE ornek_mi)`;
+const ornekIlan = sql`${t.ilan.saticiId} IN (SELECT id FROM kullanici WHERE ornek_mi)`;
 
 /** Yönetim paneli özeti: aggregate fonksiyonları (COUNT, SUM, AVG) gerçek amaçla — tek sorgu */
 export async function adminOzeti(): Promise<AdminOzeti> {
@@ -164,17 +170,19 @@ export async function adminOzeti(): Promise<AdminOzeti> {
   const k = t.kullanici;
   const [s] = await vt()
     .select({
-      aktif_kullanici: vt().$count(k, eq(k.aktifMi, true)),
+      aktif_kullanici: vt().$count(k, and(eq(k.aktifMi, true), not(k.ornekMi))),
       askidaki_kullanici: vt().$count(k, and(not(k.aktifMi), isNull(k.silinmeTarihi))),
-      satistaki_ilan: vt().$count(t.ilan, eq(t.ilan.durum, "aktif")),
+      satistaki_ilan: vt().$count(t.ilan, and(eq(t.ilan.durum, "aktif"), gercekIlan)),
       rezerve_ilan: vt().$count(t.ilan, eq(t.ilan.durum, "rezerve")),
       bekleyen_teklif: vt().$count(t.teklif, eq(t.teklif.durum, "beklemede")),
       tamamlanan_satis: count(),
       toplam_hacim: sql<string>`COALESCE(sum(${v.satisFiyati}), 0)`,
       ortalama_satis: sql<string | null>`round(avg(${v.satisFiyati}), 2)`,
       acik_sikayet: vt().$count(t.sikayet, eq(t.sikayet.durum, "acik")),
-      son7_yeni_kullanici: vt().$count(k, gt(k.olusturmaTarihi, yediGunOnce)),
-      son7_yeni_ilan: vt().$count(t.ilan, gt(t.ilan.olusturmaTarihi, yediGunOnce)),
+      son7_yeni_kullanici: vt().$count(k, and(gt(k.olusturmaTarihi, yediGunOnce), not(k.ornekMi))),
+      son7_yeni_ilan: vt().$count(t.ilan, and(gt(t.ilan.olusturmaTarihi, yediGunOnce), gercekIlan)),
+      ornek_kullanici: vt().$count(k, eq(k.ornekMi, true)),
+      ornek_ilan: vt().$count(t.ilan, ornekIlan),
     })
     .from(v)
     .where(eq(v.islemDurum, "tamamlandi"));
@@ -206,8 +214,12 @@ export function universiteIstatistikleri(): Promise<UniversiteIstatistigi[]> {
     .where(eq(v.islemDurum, "tamamlandi"))
     .groupBy(k.universiteId)
     .as("satis");
-  const universitedenSatici = vt().select({ id: k.id }).from(k).where(eq(k.universiteId, u.id));
-  const kullaniciSayisi = vt().$count(k, and(eq(k.universiteId, u.id), eq(k.aktifMi, true)));
+  // Örnek hesaplar ve ilanları sayılmaz
+  const universitedenSatici = vt()
+    .select({ id: k.id })
+    .from(k)
+    .where(and(eq(k.universiteId, u.id), not(k.ornekMi)));
+  const kullaniciSayisi = vt().$count(k, and(eq(k.universiteId, u.id), eq(k.aktifMi, true), not(k.ornekMi)));
 
   return vt()
     .select({

@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Flag } from "lucide-react";
+import { ArrowRight, Flag, Sparkles } from "lucide-react";
+import { AksiyonButonu } from "@/components/AksiyonButonu";
+import { ornekIcerigiKaldirAksiyon } from "@/app/actions/admin";
 import { ozet } from "@/server/servisler/admin";
 import { Kart, SayfaBasligi, Uyari } from "@/components/ui";
 import { fiyat } from "@/lib/format";
@@ -38,6 +40,29 @@ export default async function AdminOzet() {
             <ArrowRight className="size-4" aria-hidden />
           </Link>
         </Uyari>
+      )}
+      {genel.ornek_kullanici > 0 && (
+        <Kart className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <Sparkles className="mt-0.5 size-5 shrink-0 text-sakiz-700" aria-hidden />
+            <div>
+              <h2 className="font-semibold text-stone-900">Örnek içerik yayında</h2>
+              <p className="text-sm text-stone-600">
+                <span className="rakam">{genel.ornek_ilan}</span> örnek ilan,{" "}
+                <span className="rakam">{genel.ornek_kullanici}</span> örnek hesap. Hepsi “Örnek” etiketli, teklif
+                alamaz ve yukarıdaki sayılara katılmaz. Gerçek ilanlar çoğalınca kaldır.
+              </p>
+            </div>
+          </div>
+          <AksiyonButonu
+            aksiyon={ornekIcerigiKaldirAksiyon}
+            tur="tehlike"
+            onay="Tüm örnek ilanlar ve hesaplar silinecek. Geri alınamaz."
+            onayEtiketi="Evet, hepsini kaldır"
+          >
+            Örnek içeriği kaldır
+          </AksiyonButonu>
+        </Kart>
       )}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kutular.map(([ad, deger, alt]) => (

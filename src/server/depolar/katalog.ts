@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, countDistinct, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { vt, type Istemci } from "@/server/db";
+import { ilkSatir, vt, type Istemci } from "@/server/db";
 import * as t from "@/server/db/sema";
 
 // Katalog deposu: referans veriler (üniversite, kategori, buluşma noktası).
@@ -213,9 +213,26 @@ export async function acilisSayilari(): Promise<{ ogrenci: number; ilan: number 
   const [ogrenci, ilan] = await Promise.all([
     vt().$count(
       t.kullanici,
-      and(eq(t.kullanici.rol, "ogrenci"), eq(t.kullanici.aktifMi, true), isNull(t.kullanici.silinmeTarihi)),
+      and(
+        eq(t.kullanici.rol, "ogrenci"),
+        eq(t.kullanici.aktifMi, true),
+        isNull(t.kullanici.silinmeTarihi),
+        eq(t.kullanici.ornekMi, false),
+      ),
     ),
-    vt().$count(t.ilan, eq(t.ilan.durum, "aktif")),
+    // Örnek hesapların ilanları gerçek sayıya katılmaz
+    vt().$count(
+      t.ilan,
+      and(eq(t.ilan.durum, "aktif"), sql`${t.ilan.saticiId} NOT IN (SELECT id FROM kullanici WHERE ornek_mi)`),
+    ),
   ]);
   return { ogrenci, ilan };
+}
+
+/** Etiketli örnek içeriği (0005) siler: veritabanı fonksiyonu örnek ilanları ve hesapları tek seferde kaldırır */
+export async function ornekIcerigiKaldir(): Promise<{ silinen_ilan: number; silinen_kullanici: number }> {
+  const r = await ilkSatir<{ silinen_ilan: number; silinen_kullanici: number }>(
+    sql`SELECT silinen_ilan, silinen_kullanici FROM fn_ornek_icerigi_kaldir()`,
+  );
+  return r ?? { silinen_ilan: 0, silinen_kullanici: 0 };
 }

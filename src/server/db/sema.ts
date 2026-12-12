@@ -125,6 +125,8 @@ export const kullanici = pgTable(
     epostaDogrulamaTarihi: zaman("eposta_dogrulama_tarihi"),
     ogrenciEposta: varchar("ogrenci_eposta", { length: 150 }),
     ogrenciDogrulamaTarihi: zaman("ogrenci_dogrulama_tarihi"),
+    /** Etiketli örnek hesap (0005): giriş yapamaz, ilanlarına teklif verilemez */
+    ornekMi: boolean("ornek_mi").notNull().default(false),
   },
   (t) => [
     uniqueIndex("ux_kullanici_eposta").on(sql`lower(${t.eposta})`),
@@ -139,6 +141,7 @@ export const kullanici = pgTable(
     check("chk_kullanici_silinme", sql`${t.silinmeTarihi} IS NULL OR NOT ${t.aktifMi}`),
     check("chk_kullanici_ogrenci_eposta", sql`${t.ogrenciEposta} IS NULL OR ${t.ogrenciEposta} ~ '^[^@\\s]+@[^@\\s]+\\.edu\\.tr$'`),
     check("chk_kullanici_ogrenci_dogrulama", sql`${t.ogrenciDogrulamaTarihi} IS NULL OR ${t.ogrenciEposta} IS NOT NULL`),
+    check("chk_kullanici_ornek_rol", sql`NOT ${t.ornekMi} OR ${t.rol} = 'ogrenci'`),
   ],
 );
 
@@ -263,7 +266,7 @@ export const ilanGorseli = pgTable(
   (t) => [
     unique("uq_gorsel_sira").on(t.ilanId, t.sira),
     check("chk_gorsel_sira", sql`${t.sira} BETWEEN 1 AND 8`),
-    check("chk_gorsel_url", sql`${t.url} ~ '^https://[^\\s"<>]+$' OR ${t.url} ~ '^/(yuklemeler|demo)/[A-Za-z0-9._-]+$'`),
+    check("chk_gorsel_url", sql`${t.url} ~ '^https://[^\\s"<>]+$' OR ${t.url} ~ '^/(yuklemeler|demo|ornek)/[A-Za-z0-9._-]+$'`),
   ],
 );
 

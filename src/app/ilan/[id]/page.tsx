@@ -126,6 +126,16 @@ export default async function IlanSayfasiBileseni({
           Alıcıya bildirim gitti. Buluşmadan sonra “Teslim edildi” olarak işaretlemeyi unutma.
         </Uyari>
       )}
+      {ilan.ornek && (
+        <Uyari tur="bilgi" baslik="Bu bir örnek ilan" className="mb-6">
+          Bedesten yeni açıldı; bu ilan sitenin nasıl göründüğünü göstermek için eklendi. Satıcısı gerçek bir kişi
+          değil, ürün satılık değil ve teklif verilemez.{" "}
+          <Link href="/ilan/yeni" className="font-medium underline">
+            Kendi ilanını ver
+          </Link>
+          , ilk gerçek ilanlardan biri ol.
+        </Uyari>
+      )}
       {ilan.durum === "engellendi" && (
         <Uyari tur="hata" baslik="Bu ilan yönetici tarafından kaldırıldı." className="mb-6">
           Kullanım koşullarına aykırı bulunduğu için yayından kaldırıldı ve tekrar yayınlanamaz.
@@ -147,15 +157,19 @@ export default async function IlanSayfasiBileseni({
           <Kart className="p-5">
             <div className="flex items-start justify-between gap-3">
               <h1 className="text-xl leading-snug font-bold text-stone-900">{ilan.baslik}</h1>
-              {!sahibiMi && ilan.durum === "aktif" && (
+              {!sahibiMi && ilan.durum === "aktif" && !ilan.ornek && (
                 <FavoriButonu ilanId={ilan.id} favoride={favorideMi} girisli={!!a} />
               )}
             </div>
             <p className="rakam mt-2 text-3xl font-bold tracking-tight text-stone-900">{fiyat(ilan.fiyat)}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Rozet renk={ilan.durum === "aktif" ? "yesil" : ilan.durum === "rezerve" ? "amber" : "gri"}>
-                {ILAN_DURUMLARI[ilan.durum]}
-              </Rozet>
+              {ilan.ornek ? (
+                <Rozet>Örnek ilan</Rozet>
+              ) : (
+                <Rozet renk={ilan.durum === "aktif" ? "yesil" : ilan.durum === "rezerve" ? "amber" : "gri"}>
+                  {ILAN_DURUMLARI[ilan.durum]}
+                </Rozet>
+              )}
               <Rozet>{URUN_DURUMLARI[ilan.urun_durumu]}</Rozet>
               <Rozet>
                 <MapPin className="size-3" aria-hidden />
@@ -169,7 +183,13 @@ export default async function IlanSayfasiBileseni({
             )}
 
             <div id="surec" className="mt-5 scroll-mt-24 border-t border-stone-100 pt-5">
-              <SurecKutusu sayfa={sayfa} surec={surec} girisli={!!a} dogrulanmis={!!k && islemYapabilir(k)} />
+              {ilan.ornek ? (
+                <p className="text-sm text-stone-600">
+                  Örnek ilana teklif verilemez. Benzer bir ürün arıyorsan ana sayfadaki gerçek ilanlara bak.
+                </p>
+              ) : (
+                <SurecKutusu sayfa={sayfa} surec={surec} girisli={!!a} dogrulanmis={!!k && islemYapabilir(k)} />
+              )}
             </div>
           </Kart>
 
@@ -191,7 +211,7 @@ export default async function IlanSayfasiBileseni({
             </Kart>
           )}
 
-          {a && !sahibiMi && (
+          {a && !sahibiMi && !ilan.ornek && (
             <div className="px-1">
               <SikayetFormu aksiyon={ilanSikayetAksiyon.bind(null, ilan.id)} hedef="ilan" />
             </div>
@@ -586,7 +606,11 @@ function SaticiKarti({ ilan }: { ilan: IlanSayfasi["ilan"] }) {
         </div>
       </Link>
       <div className="mt-3 flex flex-wrap gap-2">
-        <KampusRozeti alanAdi={ilan.eposta_alan_adi} dogrulandi={ilan.satici_ogrenci_dogrulandi} />
+        {ilan.ornek ? (
+          <Rozet renk="gri">Örnek hesap</Rozet>
+        ) : (
+          <KampusRozeti alanAdi={ilan.eposta_alan_adi} dogrulandi={ilan.satici_ogrenci_dogrulandi} />
+        )}
         {ilan.tamamlanan_satis > 0 && (
           <Rozet renk="yesil">
             <CheckCircle2 className="size-3.5" aria-hidden />

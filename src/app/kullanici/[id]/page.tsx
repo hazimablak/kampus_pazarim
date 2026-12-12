@@ -46,6 +46,13 @@ export default async function Profil({ params }: { params: Promise<{ id: string 
         </Uyari>
       )}
 
+      {profil.ornek && (
+        <Uyari tur="bilgi" baslik="Bu bir örnek hesap">
+          Bedesten yeni açıldı; bu hesap ve ilanları sitenin nasıl göründüğünü göstermek için eklendi. Gerçek bir kişiye
+          ait değil, ilanlarına teklif verilemez.
+        </Uyari>
+      )}
+
       <Kart className="p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <Avatar ad={profil.ad_soyad} id={profil.id} boyut="buyuk" />
@@ -53,10 +60,13 @@ export default async function Profil({ params }: { params: Promise<{ id: string 
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight text-stone-900">{ad}</h1>
               {profil.rol === "admin" && <Rozet renk="marka">Yönetici</Rozet>}
+              {profil.ornek && <Rozet>Örnek hesap</Rozet>}
             </div>
             <p className="mt-1 text-stone-600">{profil.universite_adi}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <KampusRozeti alanAdi={profil.eposta_alan_adi} dogrulandi={profil.ogrenci_dogrulandi} />
+              {!profil.ornek && (
+                <KampusRozeti alanAdi={profil.eposta_alan_adi} dogrulandi={profil.ogrenci_dogrulandi} />
+              )}
               <Rozet>
                 <CalendarDays className="size-3.5" aria-hidden />
                 {uyelikTarihi(profil.olusturma_tarihi)}

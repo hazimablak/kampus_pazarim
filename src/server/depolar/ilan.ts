@@ -42,6 +42,8 @@ export type IlanKarti = {
   kapak_url: string | null;
   universite_adi: string;
   kategori_adi: string;
+  /** Etiketli örnek ilan (satıcısı örnek hesap): teklif verilemez */
+  ornek: boolean;
 };
 
 /** Listede gösterilen kart alanları (her listeleme aynı kart bilgisini döndürür) */
@@ -55,6 +57,7 @@ const KART_ALANLARI = {
   kapak_url: sql<string | null>`(SELECT ${g.url} FROM ${g} WHERE ${g.ilanId} = ${il.id} ORDER BY ${g.sira} LIMIT 1)`,
   universite_adi: u.ad,
   kategori_adi: kt.ad,
+  ornek: s.ornekMi,
 };
 
 /** Kart sorgusu: ilan + satıcı + üniversite + kategori; ek alanlar ve ek koşullar çağırana kalır */
@@ -124,7 +127,8 @@ export async function ilanAra(f: AramaFiltresi): Promise<{ satirlar: IlanKarti[]
   // count(*) OVER (): toplam sonuç sayısı ayrı bir sorgu gerektirmeden aynı sorguda gelir
   const sayfa = await kartSorgusu({ toplam: sql<number>`count(*) OVER ()`.mapWith(Number) })
     .where(aramaKosulu(f))
-    .orderBy(...SIRALAMA[f.siralama])
+    // Gerçek ilanlar her sıralamada örnek ilanlardan önce gelir
+    .orderBy(asc(s.ornekMi), ...SIRALAMA[f.siralama])
     .limit(f.limit)
     .offset(f.offset);
   if (sayfa.length || f.offset === 0) return { satirlar: sayfa, toplam: sayfa[0]?.toplam ?? 0 };
@@ -159,6 +163,7 @@ export type IlanDetayi = {
   universite_adi: string;
   eposta_alan_adi: string;
   satici_ogrenci_dogrulandi: boolean;
+  ornek: boolean;
   ortalama_puan: string | null;
   degerlendirme_sayisi: number;
   tamamlanan_satis: number;
@@ -192,6 +197,7 @@ export async function ilanDetayi(id: number, istemci: Istemci = vt()): Promise<I
       universite_adi: u.ad,
       eposta_alan_adi: u.epostaAlanAdi,
       satici_ogrenci_dogrulandi: sql<boolean>`${s.ogrenciDogrulamaTarihi} IS NOT NULL`,
+      ornek: s.ornekMi,
       ortalama_puan: p.ortalamaPuan,
       degerlendirme_sayisi: p.degerlendirmeSayisi,
       // Satıcının satılmış ilanları: aynı tablonun alt sorgusu, iç tabloya ayrı ad (x)
