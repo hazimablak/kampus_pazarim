@@ -740,6 +740,11 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - Sayılar: açılış şeridi ("X öğrenci katıldı"), yönetim özeti ve kampüs istatistikleri örnekleri saymaz.
 - Yükleme: Actions → "Veritabanını güncelle" → `ornek` işaretli (tekrar çalıştırılırsa bir şey yapmaz).
   Kaldırma: Yönetim → Özet → "Örnek içeriği kaldır" (`fn_ornek_icerigi_kaldir`).
+- 0006 (aynı gün): örnek hesaplar **birbirlerinin** örnek ilanlarına teklif verebilir; bir kısmı kabul edilir
+  (rezerve), bir kısmı teslim edilip karşılıklı değerlendirilir (satıldı) — `seed/ornek_hareket.sql`, gerçek akıştaki
+  veritabanı fonksiyonlarıyla. Gerçek ile örnek arasında teklif hâlâ yok (iki yönde de veritabanı engeller).
+  Yönetim özetinde her kartta büyük sayı gerçek, altında pembe "+N örnek" satırı; örnek satış hacmi gerçek hacme
+  karışmaz.
 
 ### Faz 4 kararları (3 Aralık 2026)
 

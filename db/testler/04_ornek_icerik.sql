@@ -1,5 +1,6 @@
 -- =====================================================================
---  0005: örnek hesap giriş yapamaz, örnek ilana teklif verilemez, kaldırma fonksiyonu hepsini siler
+--  0005-0006: örnek hesap giriş yapamaz; gerçek ile örnek arasında teklif olmaz, örnekler arasında olur;
+--  kaldırma fonksiyonu örnek alım-satımlar dahil hepsini siler
 -- =====================================================================
 
 CREATE FUNCTION pg_temp.hata_bekle(p_aciklama TEXT, p_kod TEXT, p_sql TEXT) RETURNS VOID AS $$
@@ -27,6 +28,9 @@ DECLARE
     hash    TEXT := (SELECT sifre_hash FROM kullanici LIMIT 1);
     gercek  INT := (SELECT id FROM kullanici WHERE rol = 'ogrenci' AND NOT ornek_mi LIMIT 1);
     ornek   INT;
+    ornek2  INT;
+    t       INT;
+    isl     INT;
     o_ilan  INT;
     g_ilan  INT := (SELECT id FROM ilan WHERE durum = 'aktif' LIMIT 1); -- demo verisindeki gerçek (örnek olmayan) ilan
     sonuc   RECORD;
@@ -51,11 +55,22 @@ BEGIN
     PERFORM pg_temp.hata_bekle('örnek hesabın teklifi', '23514',
         format('INSERT INTO teklif (ilan_id, alici_id, tutar) VALUES (%s, %s, 90)', g_ilan, ornek));
 
-    -- kaldırma: örnek ilan, görseli, favorisi ve örnek hesap gider; gerçek veri kalır
+    -- örnekler arasında: teklif → kabul → teslim → karşılıklı değerlendirme olabilir
+    INSERT INTO kullanici (universite_id, ad_soyad, eposta, sifre_hash, ornek_mi)
+    VALUES (siirt, 'Örnek Alıcı', 'ornek-test-2@ornek.invalid', hash, true) RETURNING id INTO ornek2;
+    INSERT INTO teklif (ilan_id, alici_id, tutar) VALUES (o_ilan, ornek2, 90) RETURNING id INTO t;
+    isl := teklif_kabul_et(t, ornek, (SELECT id FROM bulusma_noktasi WHERE universite_id = siirt LIMIT 1),
+                           now() + interval '1 hour');
+    PERFORM islem_tamamla(isl, ornek2);
+    INSERT INTO degerlendirme (islem_id, degerlendiren_id, puan, yorum) VALUES (isl, ornek2, 5, 'Sorunsuz.');
+    ASSERT (SELECT durum FROM ilan WHERE id = o_ilan) = 'satildi', 'örnek ilan satıldı olmalı';
+
+    -- kaldırma: örnek ilan, görseli, favorisi, alım-satımı ve örnek hesaplar gider; gerçek veri kalır
     SELECT * INTO sonuc FROM fn_ornek_icerigi_kaldir();
     ASSERT sonuc.silinen_ilan >= 1 AND sonuc.silinen_kullanici >= 1, 'örnek ilan ve hesap silinmeli';
     ASSERT NOT EXISTS (SELECT 1 FROM kullanici WHERE ornek_mi), 'örnek hesap kalmamalı';
     ASSERT NOT EXISTS (SELECT 1 FROM ilan_gorseli WHERE ilan_id = o_ilan), 'görsel silinmeli';
     ASSERT NOT EXISTS (SELECT 1 FROM favori WHERE ilan_id = o_ilan), 'favori silinmeli';
+    ASSERT NOT EXISTS (SELECT 1 FROM islem WHERE id = isl), 'örnek alım-satım silinmeli';
     ASSERT EXISTS (SELECT 1 FROM ilan WHERE id = g_ilan), 'gerçek ilan kalmalı';
 END $$;
