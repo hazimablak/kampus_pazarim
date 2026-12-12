@@ -98,3 +98,13 @@ export async function noktaSilAksiyon(id: number): Promise<AksiyonSonucu> {
     "/admin/katalog",
   );
 }
+
+export async function ornekIcerigiKaldirAksiyon(): Promise<AksiyonSonucu> {
+  try {
+    const r = await admin.ornekIcerigiKaldir(await aktor());
+    revalidatePath("/", "layout");
+    return { mesaj: `${r.ilan} örnek ilan ve ${r.kullanici} örnek hesap kaldırıldı.` };
+  } catch (e) {
+    return hataSonucu(e);
+  }
+}

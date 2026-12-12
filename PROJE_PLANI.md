@@ -728,6 +728,19 @@ Eski depodaki etiket önerileri (`94ff6e0`, `97b4c86`) bu depo için geçersizdi
 - Sonra (kullanıcı çoğalınca): kuralı yeniden sıkılaştırmak ya da gelir modeline bağlamak (ör. okul e-postalı hesap
   ücretsiz sınırsız, kişisel e-postalı hesap için ilan sınırı / ücretli öne çıkarma). Ayrı karar, ayrı PR.
 
+### Faz 3d — Etiketli örnek içerik (12 Aralık 2026 kararı)
+
+- Sorun: canlı site boş; reklam ve sunum sırasında ziyaretçi ne tür bir yer olduğunu göremiyor.
+- Karar: sahte kullanıcı ve sahte alışveriş **yok**. Bunun yerine her yerde **"Örnek ilan / Örnek hesap"** etiketli,
+  açıkça örnek olduğu yazan içerik (20 hesap, 25 ilan, Siirt). Görseller çizimdir, köşesinde "Örnek görsel" yazar.
+- Kurallar (veritabanında, `0005_ornek_icerik.sql`): örnek hesap yalnızca öğrenci rolünde ve oturum açamaz; örnek ilana
+  teklif verilemez, örnek hesap teklif veremez, dolayısıyla alım-satım, puan ve yorum oluşamaz.
+- Arayüz: kartta "Örnek ilan" etiketi, ilan ve profil sayfasında açıklama kutusu, teklif/favori/şikâyet kapalı.
+  Gerçek ilanlar her sıralamada örneklerin önünde.
+- Sayılar: açılış şeridi ("X öğrenci katıldı"), yönetim özeti ve kampüs istatistikleri örnekleri saymaz.
+- Yükleme: Actions → "Veritabanını güncelle" → `ornek` işaretli (tekrar çalıştırılırsa bir şey yapmaz).
+  Kaldırma: Yönetim → Özet → "Örnek içeriği kaldır" (`fn_ornek_icerigi_kaldir`).
+
 ### Faz 4 kararları (3 Aralık 2026)
 
 - **Şema kaynağı migration'lardır.** `src/server/db/sema.ts` elle yazılmış Drizzle karşılığıdır; `drizzle-kit`
