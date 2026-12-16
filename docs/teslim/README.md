@@ -1,4 +1,4 @@
-# Final teslimi (17 Aralık 2026)
+# Final teslimi (16 Aralık 2026)
 
 | Dosya | İçerik |
 |---|---|
