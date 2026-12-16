@@ -36,6 +36,7 @@ Web Programlama ve Veritabanı Sistemleri dersi, Proje 15 ("Kampüs Pazarım" ad
 
 | Belge | İçerik |
 |---|---|
+| [`docs/teslim/`](docs/teslim/README.md) | **Final teslimi:** kısa rapor (PDF) ve veritabanının tek dosyalık SQL hâli |
 | [`PROJE_PLANI.md`](PROJE_PLANI.md) | Kapsam, mimari, veritabanı, güvenlik, faz kararları, rubrik eşlemesi |
 | [`docs/veritabani-tasarimi.md`](docs/veritabani-tasarimi.md) · [`docs/er-diyagrami.png`](docs/er-diyagrami.png) | 17 tablo, 3NF, veritabanı kuralları; ER diyagramı veritabanından üretilir (`npm run docs:er:png`) |
 | [`docs/asama-1-2/`](docs/asama-1-2/README.md) | 5 Kasım teslimi (Aşama 1-2 raporu, PDF) ve o günden bu yana değişenler |
